@@ -25,7 +25,11 @@ export class HouseScene extends Phaser.Scene {
 
   private hero!: HeroRig;
   private bubbleContainer!: Phaser.GameObjects.Container;
+  private bubbleText!: Phaser.GameObjects.Text;
+  private bubbleBg!: Phaser.GameObjects.Graphics;
   private doorPos!: Phaser.Math.Vector2;
+  private windowPos!: Phaser.Math.Vector2;
+  private isNearWindow = false;
 
   private moveTarget: Phaser.Math.Vector2 | null = null;
   private targetMarker!: Phaser.GameObjects.Arc;
@@ -81,34 +85,16 @@ export class HouseScene extends Phaser.Scene {
           this.add.image(cx, cy, 'indoor-door').setDepth(5);
           this.doorPos = new Phaser.Math.Vector2(cx, cy - 8);
 
-          const doorPulse = this.add
-            .circle(cx, cy - 16, 14, 0x3b7a57, 0.28)
-            .setStrokeStyle(1.5, 0x6ec293)
-            .setDepth(6);
-          this.tweens.add({
-            targets: doorPulse,
-            scale: { from: 0.85, to: 1.25 },
-            alpha: { from: 0.9, to: 0.2 },
-            duration: 1000,
-            yoyo: true,
-            repeat: -1,
-          });
-
           this.add
             .rectangle(cx, cy + 28, 124, 20, 0x1c3326, 0.96)
             .setStrokeStyle(1, 0x3b7a57)
-            .setDepth(900)
-            .setInteractive({ useHandCursor: true })
-            .on('pointerdown', () => {
-              this.moveTarget = this.doorPos.clone();
-            });
+            .setDepth(900);
 
           this.add
-            .text(cx, cy + 28, 'ВИХІД НА ДВІР [E]', {
+            .text(cx, cy + 28, 'ДВЕРІ В КОРИДОР', {
               fontFamily: 'monospace',
               fontSize: '10px',
-              color: '#d6ece0',
-              fontStyle: 'bold',
+              color: '#939e98',
             })
             .setOrigin(0.5)
             .setDepth(901);
@@ -131,8 +117,68 @@ export class HouseScene extends Phaser.Scene {
       });
     });
 
+    // Точка цілі — вікно на лівій стіні (де тягне димом)
+    const winTileX = 0;
+    const winTileY = 3.5;
+    const winWorldX = offsetX + winTileX * this.TILE + this.TILE * 1.5;
+    const winWorldY = offsetY + winTileY * this.TILE;
+    this.windowPos = new Phaser.Math.Vector2(winWorldX, winWorldY);
+
+    // Візуальне світіння диму і заграви за вікном
+    const windowGlow = this.add
+      .circle(winWorldX - 16, winWorldY, 26, 0xd96b27, 0.35)
+      .setDepth(4);
+    this.tweens.add({
+      targets: windowGlow,
+      alpha: { from: 0.2, to: 0.55 },
+      scale: { from: 0.9, to: 1.3 },
+      duration: 800,
+      yoyo: true,
+      repeat: -1,
+    });
+
+    // Пульсуючий маркер цілі біля вікна
+    const winPulse = this.add
+      .circle(winWorldX, winWorldY, 18, 0xe2b86b, 0.25)
+      .setStrokeStyle(2, 0xf0c978, 0.95)
+      .setDepth(6)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => {
+        if (this.isNearWindow) this.opts.onInteract();
+        else this.moveTarget = this.windowPos.clone();
+      });
+
+    this.tweens.add({
+      targets: winPulse,
+      scale: { from: 0.85, to: 1.3 },
+      alpha: { from: 0.95, to: 0.2 },
+      duration: 900,
+      yoyo: true,
+      repeat: -1,
+    });
+
     this.add
-      .text(viewW / 2, Math.max(14, offsetY - 14), 'ХАТА ФЕРМЕРА · ІНТЕР’ЄР', {
+      .rectangle(winWorldX + 46, winWorldY, 80, 20, 0x181e1b, 0.95)
+      .setStrokeStyle(1, 0xe2b86b)
+      .setDepth(950)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => {
+        if (this.isNearWindow) this.opts.onInteract();
+        else this.moveTarget = this.windowPos.clone();
+      });
+
+    this.add
+      .text(winWorldX + 46, winWorldY, 'ВІКНО [E]', {
+        fontFamily: 'monospace',
+        fontSize: '10px',
+        color: '#f0c978',
+        fontStyle: 'bold',
+      })
+      .setOrigin(0.5)
+      .setDepth(951);
+
+    this.add
+      .text(viewW / 2, Math.max(14, offsetY - 14), 'ХАТА ФЕРМЕРА · СПАЛЬНЯ', {
         fontFamily: 'monospace',
         fontSize: '11px',
         color: '#939e98',
@@ -146,8 +192,9 @@ export class HouseScene extends Phaser.Scene {
       .setVisible(false)
       .setDepth(10);
 
-    const startX = offsetX + 5 * this.TILE + this.TILE / 2;
-    const startY = offsetY + 4 * this.TILE + this.TILE / 2;
+    // Персонаж стартує біля ліжка
+    const startX = offsetX + 3 * this.TILE + this.TILE / 2;
+    const startY = offsetY + 2 * this.TILE + this.TILE / 2;
 
     this.hero = createHeroRig(this, startX, startY);
 
@@ -156,9 +203,9 @@ export class HouseScene extends Phaser.Scene {
       this.targetMarker.setVisible(false);
     });
 
-    const bg = this.add.graphics();
-    const txt = this.add
-      .text(0, 0, 'Із вікна видно дим! Вийду на двір подивитися.', {
+    this.bubbleBg = this.add.graphics();
+    this.bubbleText = this.add
+      .text(0, 0, 'Чим це смердить?! Підійду до вікна подивитися.', {
         fontFamily: 'Inter, Segoe UI, sans-serif',
         fontSize: '11px',
         color: '#efece6',
@@ -166,15 +213,11 @@ export class HouseScene extends Phaser.Scene {
         wordWrap: { width: 205 },
       })
       .setOrigin(0.5);
-    const w = txt.width + 20;
-    const h = txt.height + 12;
-    bg.fillStyle(0x181e1b, 0.96);
-    bg.lineStyle(1, 0x3e4e47, 1);
-    bg.fillRoundedRect(-w / 2, -h / 2, w, h, 4);
-    bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 4);
-    bg.fillTriangle(-5, h / 2, 5, h / 2, 0, h / 2 + 5);
 
-    this.bubbleContainer = this.add.container(startX, startY - 52, [bg, txt]).setDepth(1000);
+    this.bubbleContainer = this.add
+      .container(startX, startY - 52, [this.bubbleBg, this.bubbleText])
+      .setDepth(1000);
+    this.redrawBubble('Чим це смердить?! Підійду до вікна подивитися.', false);
 
     const kb = this.input.keyboard!;
     this.cursors = kb.createCursorKeys();
@@ -188,21 +231,24 @@ export class HouseScene extends Phaser.Scene {
     });
 
     this.opts.onStatusChange?.(
-      'Ти вдома. Підійди до вихідних дверей внизу кімнати, щоб вийти на двір.',
+      'Підійдіть до вікна, щоб роздивитися, звідки тягне димом.',
       false
     );
   }
 
-  private exitToYard(): void {
-    if (this.exiting) return;
-    this.exiting = true;
-    (this.hero.container.body as Phaser.Physics.Arcade.Body).setVelocity(0, 0);
-    this.opts.onStatusChange?.('Вихід на подвір’я...', false);
+  private redrawBubble(text: string, highlight: boolean): void {
+    this.bubbleText.setText(text);
+    const padX = 10;
+    const padY = 6;
+    const w = Math.max(96, this.bubbleText.width + padX * 2);
+    const h = this.bubbleText.height + padY * 2;
 
-    this.cameras.main.fadeOut(250, 18, 22, 20);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start('outdoor');
-    });
+    this.bubbleBg.clear();
+    this.bubbleBg.fillStyle(highlight ? 0x1c3326 : 0x181e1b, 0.96);
+    this.bubbleBg.lineStyle(1, highlight ? 0x468f66 : 0x3e4e47, 1);
+    this.bubbleBg.fillRoundedRect(-w / 2, -h / 2, w, h, 4);
+    this.bubbleBg.strokeRoundedRect(-w / 2, -h / 2, w, h, 4);
+    this.bubbleBg.fillTriangle(-5, h / 2, 5, h / 2, 0, h / 2 + 5);
   }
 
   update(_time: number, delta: number): void {
@@ -257,18 +303,44 @@ export class HouseScene extends Phaser.Scene {
     updateHeroRig(this.hero, vx, vy, delta);
     this.bubbleContainer.setPosition(player.x, player.y - 52);
 
+    // Перевірка близькості до вікна (ціль 1-го кроку)
+    const distToWindow = Phaser.Math.Distance.Between(
+      player.x,
+      player.y,
+      this.windowPos.x,
+      this.windowPos.y
+    );
+
+    const nearWindow = distToWindow < this.TILE * 1.45;
+    if (nearWindow !== this.isNearWindow) {
+      this.isNearWindow = nearWindow;
+      this.opts.onNearChange(nearWindow);
+      this.opts.onStatusChange?.(
+        nearWindow
+          ? 'Ви біля вікна! На вулиці дим. Натисніть [E], щоб розібратися з одягом.'
+          : 'Підійдіть до вікна, щоб роздивитися, звідки тягне димом.',
+        nearWindow
+      );
+      this.redrawBubble(
+        nearWindow ? '[E] Оглянути вікно' : 'Чим це смердить?! Підійду до вікна подивитися.',
+        nearWindow
+      );
+    }
+
+    if (nearWindow && Phaser.Input.Keyboard.JustDown(this.eKey)) {
+      this.opts.onInteract();
+      return;
+    }
+
+    // Якщо підійшов до дверей не вдягненим
     const distToDoor = Phaser.Math.Distance.Between(
       player.x,
       player.y,
       this.doorPos.x,
       this.doorPos.y
     );
-
-    if (
-      distToDoor < this.TILE * 0.95 ||
-      (distToDoor < this.TILE * 1.4 && Phaser.Input.Keyboard.JustDown(this.eKey))
-    ) {
-      this.exitToYard();
+    if (distToDoor < this.TILE * 1.1 && !this.isNearWindow) {
+      this.redrawBubble('Спочатку треба вдягнутися! Підійду до вікна подивлюся, що там.', false);
     }
   }
 }

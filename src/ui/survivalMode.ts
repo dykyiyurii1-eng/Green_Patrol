@@ -193,10 +193,68 @@ export class SurvivalMode {
     const btn = document.getElementById('walk-interact-btn');
     if (!el) return;
 
-    if (this.currentStepIndex === 0 && !near) {
-      el.textContent = 'Ти вдома. Підійди до вихідних дверей внизу кімнати, щоб вийти на двір.';
-      bar?.classList.remove('is-near');
-      btn?.classList.add('hidden');
+    if (this.currentStepIndex === 0) {
+      if (near) {
+        el.textContent = 'Ви біля вікна! На вулиці дим. Натисніть [E], щоб розібратися з одягом.';
+        bar?.classList.add('is-near');
+        btn?.classList.remove('hidden');
+      } else {
+        el.textContent = 'Підійдіть до вікна, щоб роздивитися, звідки тягне димом.';
+        bar?.classList.remove('is-near');
+        btn?.classList.add('hidden');
+      }
+      return;
+    }
+
+    if (this.currentStepIndex === 1) {
+      if (near) {
+        el.textContent = 'Ви біля виходу! Коридор повний диму і вогню. Натисніть [E], щоб обрати спосіб виходу.';
+        bar?.classList.add('is-near');
+        btn?.classList.remove('hidden');
+      } else {
+        el.textContent = 'Прямуйте крізь задимлений коридор до вихідних дверей.';
+        bar?.classList.remove('is-near');
+        btn?.classList.add('hidden');
+      }
+      return;
+    }
+
+    if (this.currentStepIndex === 2) {
+      if (near) {
+        el.textContent = 'Ви на краю подвір’я! Полум’я стелиться вправо. Натисніть [E], щоб обрати напрямок втечі.';
+        bar?.classList.add('is-near');
+        btn?.classList.remove('hidden');
+      } else {
+        el.textContent = 'Вийдіть до воріт подвір’я, щоб оцінити куди дме вітер.';
+        bar?.classList.remove('is-near');
+        btn?.classList.add('hidden');
+      }
+      return;
+    }
+
+    if (this.currentStepIndex === 3) {
+      if (near) {
+        el.textContent = 'Ви біля підніжжя пагорба! Вогонь біжить вгору. Натисніть [E], щоб обрати шлях.';
+        bar?.classList.add('is-near');
+        btn?.classList.remove('hidden');
+      } else {
+        el.textContent = 'Прямуйте до підніжжя пагорба.';
+        bar?.classList.remove('is-near');
+        btn?.classList.add('hidden');
+      }
+      return;
+    }
+
+    if (this.currentStepIndex === 4) {
+      if (near) {
+        el.textContent = 'Шлях відрізано! Праворуч кущі, ліворуч оранка. Натисніть [E], щоб сховатися.';
+        bar?.classList.add('is-near');
+        btn?.classList.remove('hidden');
+      } else {
+        el.textContent = 'Прямуйте до розвилки біля оранки та кущів.';
+        bar?.classList.remove('is-near');
+        btn?.classList.add('hidden');
+      }
       return;
     }
 

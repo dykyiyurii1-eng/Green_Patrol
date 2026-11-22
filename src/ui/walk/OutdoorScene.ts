@@ -67,7 +67,7 @@ export class OutdoorScene extends Phaser.Scene {
     ensureWalkTextures(this, this.TILE);
     this.cameras.main.fadeIn(250, 18, 22, 20);
 
-    const spot = ROUTE_SPOTS[this.opts.stepIndex % ROUTE_SPOTS.length];
+    const spot = ROUTE_SPOTS[this.opts.stepIndex] || ROUTE_SPOTS[2];
     this.currentMap = this.buildMapForStep(this.opts.stepIndex, spot);
 
     const rows = this.currentMap.length;
@@ -101,6 +101,14 @@ export class OutdoorScene extends Phaser.Scene {
           this.add.image(cx, cy, 'tile-ash');
         } else if (tileId === 7) {
           this.add.image(cx, cy, 'tile-scrub');
+        } else if (tileId === 9) {
+          this.add.image(cx, cy, 'tile-hill-slope');
+        } else if (tileId === 10) {
+          this.add.image(cx, cy, 'tile-hill-top');
+        } else if (tileId === 11) {
+          this.add.image(cx, cy, 'tile-plowed');
+        } else if (tileId === 12) {
+          this.add.image(cx, cy, 'tile-green-bush');
         } else {
           this.add.image(cx, cy, 'tile-grass');
         }
@@ -198,6 +206,72 @@ export class OutdoorScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(951);
+
+    if (this.opts.stepIndex === 3) {
+      // Підпис та позначка пагорба
+      const hillCenterX = 7.5 * this.TILE;
+      const hillCenterY = 2.5 * this.TILE;
+      this.add
+        .rectangle(hillCenterX, hillCenterY - 14, 184, 22, 0x181e1b, 0.95)
+        .setStrokeStyle(1.5, 0xe2b86b)
+        .setDepth(920);
+      this.add
+        .text(hillCenterX, hillCenterY - 14, '⛰️ КРУТИЙ ПАГОРБ (+45м)', {
+          fontFamily: 'monospace',
+          fontSize: '11px',
+          color: '#f0c978',
+          fontStyle: 'bold',
+        })
+        .setOrigin(0.5)
+        .setDepth(921);
+
+      this.add
+        .rectangle(hillCenterX, 7 * this.TILE, 210, 20, 0x181e1b, 0.95)
+        .setStrokeStyle(1, 0xff5252)
+        .setDepth(920);
+      this.add
+        .text(hillCenterX, 7 * this.TILE, '🔥 ВОГОНЬ БІЖИТЬ ВГОРУ ПО СХИЛУ', {
+          fontFamily: 'monospace',
+          fontSize: '10px',
+          color: '#ff8a80',
+          fontStyle: 'bold',
+        })
+        .setOrigin(0.5)
+        .setDepth(921);
+    } else if (this.opts.stepIndex === 4) {
+      // Підписи для оранки та кущів
+      const plowX = 14.5 * this.TILE;
+      const plowY = 11.5 * this.TILE;
+      this.add
+        .rectangle(plowX, plowY, 154, 20, 0x181e1b, 0.95)
+        .setStrokeStyle(1, 0xa1887f)
+        .setDepth(920);
+      this.add
+        .text(plowX, plowY, '🚜 ГОЛА ОРАНКА (НЕ ГОРИТЬ)', {
+          fontFamily: 'monospace',
+          fontSize: '9px',
+          color: '#d7ccc8',
+          fontStyle: 'bold',
+        })
+        .setOrigin(0.5)
+        .setDepth(921);
+
+      const bushX = 21 * this.TILE;
+      const bushY = 11.5 * this.TILE;
+      this.add
+        .rectangle(bushX, bushY, 140, 20, 0x181e1b, 0.95)
+        .setStrokeStyle(1, 0x4caf50)
+        .setDepth(920);
+      this.add
+        .text(bushX, bushY, '🌿 ГУСТІ ЗЕЛЕНІ КУЩІ', {
+          fontFamily: 'monospace',
+          fontSize: '9px',
+          color: '#a5d6a7',
+          fontStyle: 'bold',
+        })
+        .setOrigin(0.5)
+        .setDepth(921);
+    }
 
     this.targetMarker = this.add
       .circle(0, 0, 9, 0x6ec293, 0.2)
@@ -317,6 +391,10 @@ export class OutdoorScene extends Phaser.Scene {
       6: 0xd9532f,
       7: 0x4b4729,
       8: 0x1c1b1a,
+      9: 0x4a4439,
+      10: 0x3e5c3c,
+      11: 0x2b1c13,
+      12: 0x2e753b,
     };
 
     this.currentMap.forEach((row, y) => {
@@ -358,8 +436,54 @@ export class OutdoorScene extends Phaser.Scene {
 
   private buildMapForStep(stepIndex: number, spot: LandmarkSpot): number[][] {
     const map = OUTDOOR_BASE_MAP.map((row) => [...row]);
-    const fireReachX = Math.min(11, 2 + stepIndex * 2);
 
+    if (stepIndex === 3) {
+      // Крок 4: Стрімкий пагорб — формуємо видиме узвишшя
+      // Схили пагорба (cols 3..11, rows 1..6)
+      for (let y = 1; y <= 6; y++) {
+        for (let x = 3; x <= 11; x++) {
+          map[y][x] = 9; // tile-hill-slope
+        }
+      }
+      // Вершина / плато пагорба
+      for (let y = 2; y <= 3; y++) {
+        for (let x = 5; x <= 9; x++) {
+          map[y][x] = 10; // tile-hill-top
+        }
+      }
+      // Вогонь знизу підбирається по схилу
+      for (let x = 4; x <= 11; x++) {
+        map[7][x] = 6; // fire
+        map[8][x] = 8; // ash
+      }
+      return map;
+    }
+
+    if (stepIndex === 4) {
+      // Крок 5: Поле без виходу (оранка проти зелених кущів)
+      // Гола рілля / оране поле ліворуч (cols 12..17, rows 12..16)
+      for (let y = 12; y <= 16; y++) {
+        for (let x = 12; x <= 17; x++) {
+          map[y][x] = 11; // tile-plowed (чорнозем без травинки)
+        }
+      }
+      // Густі соковиті зелені кущі праворуч (cols 19..23, rows 12..16)
+      for (let y = 12; y <= 16; y++) {
+        for (let x = 19; x <= 23; x++) {
+          map[y][x] = 12; // tile-green-bush
+        }
+      }
+      // Вогонь відрізає дорогу на схід (cols 23..25, rows 10..16)
+      for (let y = 10; y <= 16; y++) {
+        for (let x = 23; x <= 25; x++) {
+          map[y][x] = 6; // fire
+        }
+      }
+      return map;
+    }
+
+    // Для stepIndex === 2 (Подвір'я та вітер):
+    const fireReachX = 11;
     for (let y = 0; y < map.length; y++) {
       for (let x = 0; x <= fireReachX; x++) {
         const isStart = Math.abs(x - spot.start.x) <= 1 && Math.abs(y - spot.start.y) <= 1;
@@ -501,7 +625,7 @@ export class OutdoorScene extends Phaser.Scene {
     if (near !== this.near) {
       this.near = near;
       this.opts.onNearChange(near);
-      const spot = ROUTE_SPOTS[this.opts.stepIndex % ROUTE_SPOTS.length];
+      const spot = ROUTE_SPOTS[this.opts.stepIndex] || ROUTE_SPOTS[2];
       this.redrawBubble(near ? '[E] Оцінити обстановку' : spot.thoughtBubble, near);
     }
 

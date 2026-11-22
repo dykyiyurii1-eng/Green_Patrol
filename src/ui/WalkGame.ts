@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { WalkOptions } from './walk/walkTypes';
 import { HouseScene } from './walk/HouseScene';
+import { CorridorScene } from './walk/CorridorScene';
 import { OutdoorScene } from './walk/OutdoorScene';
 
 export type { WalkOptions };
@@ -17,10 +18,14 @@ export class WalkGame {
     const maxW = Math.min(960, Math.max(680, window.innerWidth - 80));
     const maxH = Math.min(500, Math.max(440, window.innerHeight - 210));
 
-    const scenes =
-      opts.stepIndex === 0
-        ? [new HouseScene(opts), new OutdoorScene(opts)]
-        : [new OutdoorScene(opts)];
+    let scene: Phaser.Scene;
+    if (opts.stepIndex === 0) {
+      scene = new HouseScene(opts);
+    } else if (opts.stepIndex === 1) {
+      scene = new CorridorScene(opts);
+    } else {
+      scene = new OutdoorScene(opts);
+    }
 
     try {
       this.game = new Phaser.Game({
@@ -34,7 +39,7 @@ export class WalkGame {
           default: 'arcade',
           arcade: { debug: false },
         },
-        scene: scenes,
+        scene: [scene],
       });
     } catch (err) {
       opts.parent.innerHTML = `<div style="color:#e8958e;padding:20px;font-family:monospace;">Помилка запуску сцени: ${String(err)}</div>`;

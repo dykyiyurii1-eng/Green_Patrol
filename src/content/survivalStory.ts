@@ -35,7 +35,7 @@ export const SURVIVAL_SCENARIO: SurvivalScenario = {
     {
       id: 1,
       title: 'Крок 1: Підйом і одяг',
-      location: '🏠 Хата',
+      location: '🏠 Хата (біля вікна)',
       visualIcon: '💨👕',
       thoughts:
         '«Йолки-палки, чим це так смердить?! Та у вікно ж диму повна хата! Йой, треба тікати бігом, але що на себе натягнути за дві секунди?»',
@@ -57,7 +57,7 @@ export const SURVIVAL_SCENARIO: SurvivalScenario = {
     {
       id: 2,
       title: 'Крок 2: Коридор у диму',
-      location: '🚪 Вихід з хати',
+      location: '🚪 Задимлений коридор хати',
       visualIcon: '🌫️🧎',
       thoughts:
         '«У коридорі темно, хоч в око стрель, ні чорта не видно, дихати нічим, горло дере! Як з цієї хати вибиратися?»',
@@ -79,7 +79,7 @@ export const SURVIVAL_SCENARIO: SurvivalScenario = {
     {
       id: 3,
       title: 'Крок 3: Подвір’я та вітер',
-      location: '🌾 Подвір’я / Вихід на вулицю',
+      location: '🌾 Подвір’я хати (вітер на схід)',
       visualIcon: '🔥💨',
       visualDirection: 'right',
       thoughts:
@@ -101,8 +101,8 @@ export const SURVIVAL_SCENARIO: SurvivalScenario = {
     {
       id: 4,
       title: 'Крок 4: Пагорб',
-      location: 'Дорога до поля',
-      visualIcon: '',
+      location: '⛰️ Підніжжя стрімкого пагорба',
+      visualIcon: '⛰️🔥',
       visualDirection: 'up',
       thoughts:
         '«Від основної стіни відірвався, але попереду крутий горб, а знизу травою до нього вже підбирається вогонь! Як бути?»',
@@ -124,8 +124,8 @@ export const SURVIVAL_SCENARIO: SurvivalScenario = {
     {
       id: 5,
       title: 'Крок 5: Поле без виходу',
-      location: 'Останній шанс',
-      visualIcon: '',
+      location: '🚜 Гола оранка та чагарники',
+      visualIcon: '🚜🌿',
       thoughts:
         '«Оце капець... Вітер різко розвернувся і відрізав дорогу! До безпечного місця не добіжу. Попереду тільки гола оранка та густі зелені кущі. Куди ховатися?!»',
       choices: [

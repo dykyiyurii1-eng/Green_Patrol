@@ -17,34 +17,34 @@ export interface LandmarkSpot {
   thoughtBubble: string;
 }
 
-// Маршрут по двору та околицях відповідно до 5 кроків історії
-export const ROUTE_SPOTS: LandmarkSpot[] = [
-  {
-    start: { x: 19, y: 5 }, // Поріг біля вхідних дверей хати
-    station: { x: 17, y: 9 },
-    thoughtBubble: 'Надворі вже чути тріск гілок. Треба оглянути підхід до двору.',
+// Маршрут по двору та околицях відповідно до кроків історії
+export const ROUTE_SPOTS: Record<number, LandmarkSpot> = {
+  0: {
+    start: { x: 5, y: 4 },
+    station: { x: 2, y: 3 },
+    thoughtBubble: 'Чим це так смердить?! Підійду до вікна подивитися.',
   },
-  {
-    start: { x: 17, y: 9 },
-    station: { x: 14, y: 9 },
-    thoughtBubble: 'Вогонь у лісі набирає сили! Перевірю переправу через річку.',
+  1: {
+    start: { x: 2, y: 2 },
+    station: { x: 10, y: 4 },
+    thoughtBubble: 'У коридорі повно диму і вогню! Треба до дверей!',
   },
-  {
-    start: { x: 14, y: 9 },
-    station: { x: 10, y: 6 },
-    thoughtBubble: 'Вітер жене іскри на сухе поле. Йду до узлісся.',
+  2: {
+    start: { x: 19, y: 5 }, // Поріг біля дверей хати
+    station: { x: 16, y: 9 }, // Брама на край подвір'я
+    thoughtBubble: 'Вогонь стелиться вправо за вітром! Куди бігти?!',
   },
-  {
-    start: { x: 10, y: 6 },
-    station: { x: 11, y: 13 },
-    thoughtBubble: 'Жар посилюється! Треба знайти безпечний обхід.',
+  3: {
+    start: { x: 15, y: 12 }, // Шлях після повороту ліворуч поперек вітру
+    station: { x: 8, y: 7 }, // Підніжжя високого стрімкого пагорба
+    thoughtBubble: 'Попереду крутий пагорб, а знизу вогонь наздоганяє!',
   },
-  {
-    start: { x: 11, y: 13 },
-    station: { x: 18, y: 14 },
-    thoughtBubble: 'Прориваюсь до відкритої ділянки біля траси!',
+  4: {
+    start: { x: 9, y: 13 }, // Дорога в обхід пагорба до поля
+    station: { x: 17, y: 14 }, // Розвилка між оранкою та густими кущами
+    thoughtBubble: 'Дорогу відрізано! Праворуч кущі, ліворуч гола оранка.',
   },
-];
+};
 
 // Генерація текстур тайлів через нативний HTML5 Canvas
 export function ensureWalkTextures(scene: Phaser.Scene, T: number): void {
@@ -119,6 +119,80 @@ export function ensureWalkTextures(scene: Phaser.Scene, T: number): void {
     ctx.fillStyle = '#2e2b29';
     ctx.fillRect(10, 14, 14, 3);
     ctx.fillRect(24, 30, 12, 3);
+  });
+
+  // --- Тайли пагорба (підвищення рельєфу) ---
+  makeTex('tile-hill-slope', T, T, (ctx) => {
+    // Схил пагорба з терасовими горизонталями
+    ctx.fillStyle = '#4a4439';
+    ctx.fillRect(0, 0, T, T);
+    ctx.fillStyle = '#3a342c';
+    ctx.fillRect(0, 0, T, 12);
+    ctx.fillStyle = '#5c5447';
+    ctx.fillRect(0, 24, T, 8);
+    // Камінці на схилі
+    ctx.fillStyle = '#6e6556';
+    ctx.beginPath();
+    ctx.arc(12, 18, 4, 0, Math.PI * 2);
+    ctx.arc(36, 32, 5, 0, Math.PI * 2);
+    ctx.fill();
+    // Контурна лінія горизонталі
+    ctx.strokeStyle = '#2b2620';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 12);
+    ctx.lineTo(T, 12);
+    ctx.stroke();
+  });
+
+  makeTex('tile-hill-top', T, T, (ctx) => {
+    // Вершина пагорба (плато з світлішою травою та камінням)
+    ctx.fillStyle = '#3e5c3c';
+    ctx.fillRect(0, 0, T, T);
+    ctx.fillStyle = '#527a4f';
+    ctx.fillRect(6, 6, T - 12, T - 12);
+    ctx.fillStyle = '#7a756e';
+    ctx.fillRect(20, 18, 8, 6);
+    ctx.fillStyle = '#8f8880';
+    ctx.fillRect(22, 16, 4, 3);
+  });
+
+  // --- Тайли оранки та кущів (крок 5) ---
+  makeTex('tile-plowed', T, T, (ctx) => {
+    // Гола рілля / оране поле (чорнозем без травинки з борознами)
+    ctx.fillStyle = '#2b1c13';
+    ctx.fillRect(0, 0, T, T);
+    // Паралельні борозни
+    ctx.fillStyle = '#3d281c';
+    ctx.fillRect(0, 4, T, 5);
+    ctx.fillRect(0, 15, T, 5);
+    ctx.fillRect(0, 26, T, 5);
+    ctx.fillRect(0, 37, T, 5);
+    ctx.fillStyle = '#1f130b';
+    ctx.fillRect(0, 9, T, 2);
+    ctx.fillRect(0, 20, T, 2);
+    ctx.fillRect(0, 31, T, 2);
+    ctx.fillRect(0, 42, T, 2);
+  });
+
+  makeTex('tile-green-bush', T, T, (ctx) => {
+    // Трава під кущем
+    ctx.fillStyle = '#284233';
+    ctx.fillRect(0, 0, T, T);
+    // Густий зелений кущ
+    ctx.fillStyle = '#1c4a24';
+    ctx.beginPath();
+    ctx.arc(24, 26, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#2e753b';
+    ctx.beginPath();
+    ctx.arc(18, 20, 12, 0, Math.PI * 2);
+    ctx.arc(30, 22, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#4caf50';
+    ctx.beginPath();
+    ctx.arc(22, 16, 7, 0, Math.PI * 2);
+    ctx.fill();
   });
 
   makeTex('tile-tree', T, T, (ctx) => {
