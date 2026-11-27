@@ -235,6 +235,194 @@ export function ensureWalkTextures(scene: Phaser.Scene, T: number): void {
     ctx.fillRect(20, 28, 8, 16);
   });
 
+  // --- Цільний великий фермерський будинок (3х2 клітинки = 144х112 px) ---
+  makeTex('building-farmhouse', T * 3, T * 2 + 16, (ctx) => {
+    const W = T * 3; // 144
+    const H = T * 2 + 16; // 112
+
+    // Тінь від будинку на траві
+    ctx.fillStyle = 'rgba(14, 24, 18, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(W / 2, H - 4, W * 0.48, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Кам'яний цоколь фундаменту
+    ctx.fillStyle = '#4a3b2e';
+    ctx.fillRect(8, H - 18, W - 16, 14);
+    ctx.fillStyle = '#332417';
+    ctx.fillRect(8, H - 6, W - 16, 3);
+
+    // Стіни хати (світла українська мазанка з дерев'яними вінцями)
+    ctx.fillStyle = '#eddcc9';
+    ctx.fillRect(10, 48, W - 20, H - 66);
+
+    // Кутові дерев'яні вінці / балки
+    ctx.fillStyle = '#6e4c30';
+    ctx.fillRect(10, 48, 8, H - 66);
+    ctx.fillRect(W - 18, 48, 8, H - 66);
+    ctx.fillStyle = '#543820';
+    for (let by = 54; by < H - 20; by += 12) {
+      ctx.fillRect(10, by, 8, 2);
+      ctx.fillRect(W - 18, by, 8, 2);
+    }
+
+    // Вікна з лиштвами та віконницями (ліве і праве)
+    const drawWindow = (wx: number, wy: number) => {
+      ctx.fillStyle = '#5c3d26';
+      ctx.fillRect(wx - 2, wy - 2, 28, 30);
+      ctx.fillStyle = '#825838';
+      ctx.fillRect(wx - 8, wy - 1, 6, 28);
+      ctx.fillRect(wx + 26, wy - 1, 6, 28);
+      ctx.fillStyle = '#4b7d99';
+      ctx.fillRect(wx, wy, 24, 26);
+      ctx.fillStyle = '#8bc3e0';
+      ctx.beginPath();
+      ctx.moveTo(wx + 2, wy + 2);
+      ctx.lineTo(wx + 14, wy + 2);
+      ctx.lineTo(wx + 2, wy + 16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#3b2618';
+      ctx.fillRect(wx + 11, wy, 2, 26);
+      ctx.fillRect(wx, wy + 12, 24, 2);
+    };
+
+    drawWindow(26, 58);
+    drawWindow(94, 58);
+
+    // Вхідні двері по центру (де персонаж виходить на подвір'я)
+    ctx.fillStyle = '#4a2f1b';
+    ctx.fillRect(60, 56, 24, 52);
+    ctx.fillStyle = '#7a4e2d';
+    ctx.fillRect(62, 58, 20, 48);
+    ctx.fillStyle = '#633e22';
+    ctx.fillRect(65, 62, 14, 18);
+    ctx.fillRect(65, 86, 14, 18);
+    ctx.fillStyle = '#d4af37';
+    ctx.beginPath();
+    ctx.arc(78, 84, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ґанок зі східцями
+    ctx.fillStyle = '#5c4b3b';
+    ctx.fillRect(54, 104, 36, 8);
+    ctx.fillStyle = '#7a6552';
+    ctx.fillRect(56, 102, 32, 4);
+
+    // Дашок над ґанком
+    ctx.fillStyle = '#8c3f27';
+    ctx.beginPath();
+    ctx.moveTo(72, 44);
+    ctx.lineTo(52, 56);
+    ctx.lineTo(92, 56);
+    ctx.closePath();
+    ctx.fill();
+
+    // Головний дах хати (великий покатий дах на всю ширину будинку)
+    ctx.fillStyle = '#783520';
+    ctx.beginPath();
+    ctx.moveTo(72, 2);
+    ctx.lineTo(2, 52);
+    ctx.lineTo(W - 2, 52);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#9c4328';
+    ctx.beginPath();
+    ctx.moveTo(72, 4);
+    ctx.lineTo(6, 50);
+    ctx.lineTo(W - 6, 50);
+    ctx.closePath();
+    ctx.fill();
+
+    // Фактура черепиці / драниці
+    ctx.fillStyle = '#82371f';
+    for (let ry = 14; ry < 48; ry += 8) {
+      const shrink = (ry / 50) * 60;
+      ctx.fillRect(72 - shrink, ry, shrink * 2, 2);
+    }
+
+    // Гребінь даху
+    ctx.fillStyle = '#5a2616';
+    ctx.fillRect(68, 2, 8, 6);
+
+    // Комин (димар)
+    ctx.fillStyle = '#692c1a';
+    ctx.fillRect(110, 8, 12, 22);
+    ctx.fillStyle = '#4d1e11';
+    ctx.fillRect(108, 6, 16, 4);
+    ctx.fillStyle = 'rgba(235, 230, 220, 0.45)';
+    ctx.beginPath();
+    ctx.arc(116, 2, 4, 0, Math.PI * 2);
+    ctx.arc(120, -5, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Трикутне горище з круглим віконцем
+    ctx.fillStyle = '#543820';
+    ctx.beginPath();
+    ctx.moveTo(72, 22);
+    ctx.lineTo(58, 46);
+    ctx.lineTo(86, 46);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#4b7d99';
+    ctx.beginPath();
+    ctx.arc(72, 36, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ecdcc8';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  });
+
+  // --- Цільна дерев'яна клуня / сарай (2х2 клітинки = 96х96 px) ---
+  makeTex('building-barn', T * 2, T * 2, (ctx) => {
+    const W = T * 2; // 96
+    const H = T * 2; // 96
+
+    ctx.fillStyle = 'rgba(14, 24, 18, 0.4)';
+    ctx.beginPath();
+    ctx.ellipse(W / 2, H - 4, W * 0.45, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Стіни з темного вивітреного дерева
+    ctx.fillStyle = '#5c412c';
+    ctx.fillRect(6, 36, W - 12, H - 44);
+    ctx.fillStyle = '#4a3322';
+    for (let py = 42; py < H - 10; py += 8) {
+      ctx.fillRect(6, py, W - 12, 2);
+    }
+
+    // Двостулкові ворота з Х-подібними брусами
+    ctx.fillStyle = '#3a2517';
+    ctx.fillRect(22, 46, 52, H - 54);
+    ctx.fillStyle = '#6e4c32';
+    ctx.fillRect(24, 48, 23, H - 58);
+    ctx.fillRect(49, 48, 23, H - 58);
+    ctx.strokeStyle = '#2b1b11';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(24, 48);
+    ctx.lineTo(47, H - 10);
+    ctx.moveTo(47, 48);
+    ctx.lineTo(24, H - 10);
+    ctx.moveTo(49, 48);
+    ctx.lineTo(72, H - 10);
+    ctx.moveTo(72, 48);
+    ctx.lineTo(49, H - 10);
+    ctx.stroke();
+
+    // Двосхилий дах
+    ctx.fillStyle = '#694a34';
+    ctx.beginPath();
+    ctx.moveTo(W / 2, 4);
+    ctx.lineTo(2, 38);
+    ctx.lineTo(W - 2, 38);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#4d3423';
+    ctx.fillRect(W / 2 - 4, 2, 8, 4);
+  });
+
   for (let f = 0; f < 3; f++) {
     const shift = f === 1 ? -3 : f === 2 ? 3 : 0;
     makeTex(`fire-${f}`, T, T, (ctx) => {

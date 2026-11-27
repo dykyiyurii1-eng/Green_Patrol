@@ -119,20 +119,54 @@ export class OutdoorScene extends Phaser.Scene {
           this.physics.add.existing(col, true);
           walls.add(col);
         } else if (tileId === 5) {
-          this.add.image(cx, cy - 4, 'tile-house').setDepth(cy);
-          const col = this.add.rectangle(cx, cy, this.TILE * 0.92, this.TILE * 0.85);
-          this.physics.add.existing(col, true);
-          walls.add(col);
+          // Під будівлями залишаємо ґрунт/траву.
+          // Сам фермерський будинок (3х2) та клуня (2х2) розміщуються нижче як ЦІЛЬНІ споруди!
         } else if (tileId === 6) {
-          this.add.image(cx, cy, 'tile-ash');
-          const fire = this.add.sprite(cx, cy - 4, 'fire-0').setDepth(cy + 2);
-          fireSprites.push(fire);
+          this.add.image(cx, cy - 4, 'fire-0').setDepth(cy + 2);
           const col = this.add.rectangle(cx, cy, this.TILE * 0.8, this.TILE * 0.8);
           this.physics.add.existing(col, true);
           walls.add(col);
         }
       });
     });
+
+    // -------------------------------------------------------------------------
+    // ЦІЛЬНИЙ ФЕРМЕРСЬКИЙ БУДИНОК (3х2 клітинки: x=18..20, y=3..4)
+    // Єдина монолітна садиба з ґанком, з якого персонаж виходить у двір
+    // -------------------------------------------------------------------------
+    const houseCenterX = (18 + 1.5) * this.TILE;
+    const houseBottomY = 5 * this.TILE;
+    this.add
+      .image(houseCenterX, houseBottomY - 56, 'building-farmhouse')
+      .setDepth(houseBottomY - 2);
+
+    // Монолітний колайдер на всю площу великого будинку
+    const houseCol = this.add.rectangle(
+      houseCenterX,
+      houseBottomY - 48,
+      this.TILE * 2.9,
+      this.TILE * 1.85
+    );
+    this.physics.add.existing(houseCol, true);
+    walls.add(houseCol);
+
+    // -------------------------------------------------------------------------
+    // ЦІЛЬНА ДЕРЕВ'ЯНА КЛУНЯ / САРАЙ (2х2 клітинки: x=21..22, y=6..7)
+    // -------------------------------------------------------------------------
+    const barnCenterX = (21 + 1) * this.TILE;
+    const barnBottomY = 8 * this.TILE;
+    this.add
+      .image(barnCenterX, barnBottomY - 48, 'building-barn')
+      .setDepth(barnBottomY - 2);
+
+    const barnCol = this.add.rectangle(
+      barnCenterX,
+      barnBottomY - 44,
+      this.TILE * 1.9,
+      this.TILE * 1.8
+    );
+    this.physics.add.existing(barnCol, true);
+    walls.add(barnCol);
 
     let animTick = 0;
     this.time.addEvent({

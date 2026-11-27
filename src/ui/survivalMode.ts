@@ -1,5 +1,6 @@
 import { SURVIVAL_SCENARIO, SurvivalScenario, StoryStep } from '../content/survivalStory';
 import { WalkGame } from './WalkGame';
+import { getStepPOVHtml } from './survivalPOV';
 
 type Phase = 'intro' | 'walk' | 'step' | 'fail' | 'victory';
 
@@ -270,7 +271,7 @@ export class SurvivalMode {
     }
   }
 
-  // ---------- Екран вибору ----------
+  // ---------- Екран вибору (з видом від першої особи та діалогом) ----------
   private renderStep(): void {
     const step: StoryStep = this.scenario.steps[this.currentStepIndex];
     const totalSteps = this.scenario.steps.length;
@@ -296,66 +297,64 @@ export class SurvivalMode {
       <div class="survival-badge location-badge">${step.location}</div>
     `;
 
-    const narrativeCard = document.createElement('div');
-    narrativeCard.className = 'survival-narrative-card';
-    narrativeCard.innerHTML = `
-      <div class="narrative-visual-icon ${step.visualDirection ? 'wind-' + step.visualDirection : ''}">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e2a96b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 3 19h18L12 4Zm0 6v4m0 3h.01"/></svg>
-      </div>
-      <div class="narrative-content">
-        <div class="narrative-label">Оцінка обстановки</div>
-        <p class="narrative-text">${step.thoughts}</p>
-      </div>
-    `;
-
-    const splitContainer = document.createElement('div');
-    splitContainer.className = 'survival-split-container';
-
     const choiceA = step.choices[0];
     const choiceB = step.choices[1];
 
-    const leftHalf = document.createElement('div');
-    leftHalf.className = 'survival-half left-half';
-    leftHalf.innerHTML = `
-      <div class="half-watermark">А</div>
-      <div class="half-header">
-        <span class="choice-tag">Варіант [А]</span>
-        <span class="keyboard-key">A</span>
+    // Контейнер з видом від першої особи (POV) та центральним діалоговим вікном
+    const povContainer = document.createElement('div');
+    povContainer.className = 'survival-pov-container';
+
+    // Фонова ілюстрація від першої особи
+    const povBg = document.createElement('div');
+    povBg.className = 'survival-pov-bg';
+    povBg.innerHTML = getStepPOVHtml(this.currentStepIndex);
+    povContainer.appendChild(povBg);
+
+    // Центральна плаваюча картка опитування (відповідно до референсу)
+    const dialogCard = document.createElement('div');
+    dialogCard.className = 'survival-dialog-card';
+    dialogCard.innerHTML = `
+      <div class="survival-dialog-header">
+        <span class="dialog-badge location">${step.location}</span>
+        <span class="dialog-dot">·</span>
+        <span class="dialog-badge phase">Оцінка обстановки</span>
       </div>
-      <div class="half-body">
-        <p class="choice-description">${choiceA.text}</p>
+
+      <div class="survival-dialog-question">
+        ${step.thoughts}
       </div>
-      <button type="button" class="half-action-btn btn-choice-a">Обрати [А]</button>
+
+      <div class="survival-dialog-choices">
+        <button type="button" class="survival-dialog-choice btn-choice-a" id="choice-btn-a">
+          <span class="choice-badge">A</span>
+          <span class="choice-text">${choiceA.text}</span>
+        </button>
+
+        <button type="button" class="survival-dialog-choice btn-choice-b" id="choice-btn-b">
+          <span class="choice-badge">B</span>
+          <span class="choice-text">${choiceB.text}</span>
+        </button>
+      </div>
+
+      <div class="survival-dialog-hint">
+        Натисніть на варіант або скористайтеся клавішами <kbd>A</kbd> / <kbd>B</kbd> (чи <kbd>1</kbd> / <kbd>2</kbd>)
+      </div>
     `;
-    leftHalf.addEventListener('click', () => this.makeChoice('A'));
 
-    const rightHalf = document.createElement('div');
-    rightHalf.className = 'survival-half right-half';
-    rightHalf.innerHTML = `
-      <div class="half-watermark">Б</div>
-      <div class="half-header">
-        <span class="choice-tag">Варіант [Б]</span>
-        <span class="keyboard-key">B</span>
-      </div>
-      <div class="half-body">
-        <p class="choice-description">${choiceB.text}</p>
-      </div>
-      <button type="button" class="half-action-btn btn-choice-b">Обрати [Б]</button>
-    `;
-    rightHalf.addEventListener('click', () => this.makeChoice('B'));
+    dialogCard.querySelector('#choice-btn-a')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.makeChoice('A');
+    });
 
-    splitContainer.appendChild(leftHalf);
-    splitContainer.appendChild(rightHalf);
+    dialogCard.querySelector('#choice-btn-b')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.makeChoice('B');
+    });
 
-    const tipEl = document.createElement('div');
-    tipEl.className = 'survival-control-hint';
-    tipEl.innerHTML =
-      'Натисніть на картку рішення або скористайтеся клавішами <b>A</b> / <b>B</b>.';
+    povContainer.appendChild(dialogCard);
 
     stepWrapper.appendChild(headerEl);
-    stepWrapper.appendChild(narrativeCard);
-    stepWrapper.appendChild(splitContainer);
-    stepWrapper.appendChild(tipEl);
+    stepWrapper.appendChild(povContainer);
 
     this.container.appendChild(stepWrapper);
   }
