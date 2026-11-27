@@ -1,26 +1,51 @@
+/* =====================================================================
+   ЗЕЛЕНИЙ ПАТРУЛЬ — «Польовий журнал лісника»
+   Ідея: папір, туш, салатовий маркер-виділювач, топографічні лінії.
+   Ніякого скла, світіння й градієнтних кнопок. Тіні — жорсткі, як
+   від штампа. Кути — майже прямі. Три різні шрифти з різними ролями.
+   ===================================================================== */
+
+/* Шрифти з кирилицею:
+   Alegreya     — заголовки (книжкова антиква з характером)
+   Golos Text   — основний текст (український/кириличний гротеск)
+   JetBrains Mono — цифри, координати, журнал */
+@import url('https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;0,800;1,500&family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap');
+
 :root {
-  --bg-body: #121614;
-  --panel-bg: #181e1b;
-  --section-bg: #202824;
-  --hover-bg: #28322d;
+  /* Папір і туш */
+  --paper: #fbfcf4;            /* теплий білий, як аркуш блокнота */
+  --paper-2: #f0f4e2;          /* «підкладка» під блоки */
+  --paper-3: #e5ecd0;          /* наведення */
+  --ink: #18220f;              /* туш — майже чорний з зеленню */
+  --ink-soft: #4b573f;
+  --ink-faint: #8c977e;
+  --line: #d3ddbb;             /* тонкі лінії розлиновки */
 
-  --panel-border: #2c3732;
-  --panel-border-bright: #3e4e47;
+  /* Салатовий — маркер */
+  --lime: #b4e04a;             /* яскравий виділювач */
+  --lime-press: #9fcc32;
+  --lime-wash: #ecf7cc;        /* розмитий маркер для фону */
+  --lime-deep: #4e7a08;        /* дрібний салатовий текст, що читається */
 
-  --primary: #3b7a57;
-  --primary-bg: #1c3326;
-  --primary-hover: #468f66;
+  /* Вогонь — тільки там, де небезпека */
+  --fire: #e4572e;
+  --fire-wash: #fdebe3;
 
-  --accent: #b84a27;
-  --accent-hover: #c9532e;
-  --accent-border: #db6e4b;
+  /* Жорстка тінь «штамп» */
+  --stamp: 3px 3px 0 var(--ink);
+  --stamp-sm: 2px 2px 0 var(--ink);
 
-  --text-main: #efece6;
-  --text-muted: #939e98;
-  --text-dim: #65706a;
+  --r: 3px;                    /* майже прямі кути — свідомо */
 
-  --font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --font-head: 'Alegreya', Georgia, 'Times New Roman', serif;
+  --font-body: 'Golos Text', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+
+  /* Старі імена змінних — щоб ніде нічого не зламалось */
+  --font-family: var(--font-body);
+  --primary: var(--lime);
+  --text-main: var(--ink);
+  --text-muted: var(--ink-soft);
 }
 
 *,
@@ -32,9 +57,9 @@
 }
 
 body {
-  font-family: var(--font-family);
-  background: var(--bg-body);
-  color: var(--text-main);
+  font-family: var(--font-body);
+  background: var(--paper);
+  color: var(--ink);
   width: 100vw;
   height: 100vh;
   overflow: hidden;
@@ -43,24 +68,56 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+::selection {
+  background: var(--lime);
+  color: var(--ink);
+}
+
 .ui-icon,
 .tile-svg {
   display: inline-block;
   flex-shrink: 0;
 }
 
-/* ==================== CINEMATIC INTRO SCREEN ==================== */
+/* Маркер-виділення: салатова смуга тільки під нижньою половиною тексту,
+   як провели фломастером по рядку */
+.marker {
+  background: linear-gradient(transparent 55%, var(--lime) 55%, var(--lime) 92%, transparent 92%);
+  padding: 0 0.15em;
+}
+
+/* ==================== INTRO ==================== */
 .intro-screen {
   position: fixed;
   inset: 0;
-  background-color: #0b0e0c;
+  background-color: var(--paper);
+  /* розлиновка блокнота */
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 31px,
+    var(--line) 31px,
+    var(--line) 32px
+  );
   z-index: 99999;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   flex-direction: column;
   transition: opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1);
   padding: 2rem;
+}
+
+/* червоне поле зошита зліва */
+.intro-screen::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 12vw;
+  width: 1.5px;
+  background: var(--fire);
+  opacity: 0.45;
 }
 
 .intro-screen.fade-out {
@@ -69,85 +126,100 @@ body {
 }
 
 .intro-content {
-  max-width: 640px;
-  text-align: center;
+  max-width: 720px;
+  width: 100%;
+  margin: auto 0 auto 14vw;
+  text-align: left;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.25rem;
 }
 
 .intro-line {
-  font-size: 2rem;
-  font-weight: 300;
-  letter-spacing: 0.03em;
-  color: var(--text-main);
+  font-family: var(--font-head);
+  font-style: italic;
+  font-size: 2.1rem;
+  font-weight: 500;
+  color: var(--ink-soft);
   min-height: 3rem;
-  line-height: 1.4;
-  font-family: 'Georgia', serif;
+  line-height: 1.35;
 }
 
 .intro-line.highlight {
-  font-size: 2.25rem;
-  font-weight: 700;
-  color: #e2a96b;
+  font-style: normal;
+  font-size: 3rem;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.1;
+  /* текст «обведений маркером» */
+  background: linear-gradient(transparent 58%, var(--lime) 58%, var(--lime) 90%, transparent 90%);
+  display: inline;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 .cursor-blink::after {
-  content: '|';
+  content: '▍';
   display: inline-block;
-  color: #d97742;
-  animation: blink 0.8s infinite;
+  color: var(--ink);
+  font-style: normal;
+  animation: blink 0.9s steps(1) infinite;
 }
 
 @keyframes blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
   50% {
     opacity: 0;
   }
 }
 
 .skip-btn {
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border-bright);
-  color: var(--text-muted);
-  padding: 0.45rem 1.1rem;
-  font-size: 0.8rem;
-  border-radius: 5px;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+  padding: 0.4rem 0.9rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border-radius: var(--r);
   cursor: pointer;
-  align-self: center;
-  margin-top: 2rem;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  align-self: flex-start;
+  margin-top: 2.5rem;
+  box-shadow: var(--stamp-sm);
 }
 
 .skip-btn:hover {
-  background: var(--section-bg);
-  color: var(--text-main);
+  background: var(--lime);
 }
 
-/* ==================== TOP TACTICAL BAR (UNIFIED SINGLE STRIP) ==================== */
+.skip-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+/* ==================== TOP BAR ==================== */
 header.hud-header {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  height: 48px;
+  height: 50px;
   z-index: 30;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 14px;
-  background: var(--panel-bg);
-  border-bottom: 1px solid var(--panel-border);
+  padding: 0 16px;
+  background: var(--paper);
+  border-bottom: 2px solid var(--ink);
 }
 
 .hud-divider {
-  width: 1px;
-  height: 20px;
-  background: var(--panel-border);
+  width: 1.5px;
+  height: 22px;
+  background: var(--ink);
+  opacity: 0.25;
   flex-shrink: 0;
 }
 
@@ -158,24 +230,28 @@ header.hud-header {
 }
 
 .logo-icon {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   object-fit: contain;
-  border-radius: 4px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--lime-wash);
 }
 
 .logo-title h1 {
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: var(--text-main);
-  line-height: 1.15;
+  font-family: var(--font-head);
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1;
 }
 
 .logo-title p {
   font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.04em;
-  color: var(--text-dim);
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-faint);
+  margin-top: 2px;
 }
 
 .map-row {
@@ -185,142 +261,165 @@ header.hud-header {
 }
 
 .compact-select {
-  height: 28px;
+  height: 30px;
   padding: 0 8px;
-  border-radius: 4px;
-  background: var(--section-bg);
-  color: var(--text-main);
-  border: 1px solid var(--panel-border);
+  border-radius: var(--r);
+  background: var(--paper);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  font-family: var(--font-body);
   font-size: 0.78rem;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .compact-select:hover,
 .compact-select:focus-visible {
-  border-color: var(--panel-border-bright);
+  background: var(--lime-wash);
   outline: none;
 }
 
 .compact-select option {
-  background: var(--panel-bg);
-  color: var(--text-main);
+  background: var(--paper);
+  color: var(--ink);
 }
 
 .icon-info-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 4px;
-  background: var(--section-bg);
-  border: 1px solid var(--panel-border);
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 0.8rem;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 1rem;
   cursor: pointer;
-  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
 .icon-info-btn:hover {
-  background: var(--hover-bg);
-  border-color: var(--panel-border-bright);
-  color: var(--text-main);
+  background: var(--lime);
 }
 
-/* ==================== INTEGRATED TELEMETRY IN TOP BAR ==================== */
+/* ==================== TELEMETRY: як рядок польового журналу ==================== */
 .telemetry-bar {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 0;
   font-variant-numeric: tabular-nums;
 }
 
 .tele-chip {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 6px;
-  font-size: 0.76rem;
-  color: var(--text-muted);
+  font-size: 0.72rem;
+  color: var(--ink-soft);
   white-space: nowrap;
+  padding: 0 12px;
+  border-left: 1px dashed var(--ink-faint);
+}
+
+.tele-chip:first-child {
+  border-left: 0;
 }
 
 .tele-chip.highlight {
-  background: var(--section-bg);
-  border: 1px solid var(--panel-border-bright);
-  padding: 3px 9px;
-  border-radius: 4px;
-  color: var(--text-main);
+  background: var(--lime);
+  color: var(--ink);
+  padding: 4px 10px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r);
+  margin-right: 6px;
 }
 
 .stat-value {
   font-family: var(--font-mono);
-  font-weight: 600;
-  font-size: 0.76rem;
-  color: #82b898;
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: var(--ink);
 }
 
 .stat-value.village-saved {
-  color: #e2b86b;
+  color: var(--ink);
 }
 
 .stat-value.burning {
-  color: #e07a52;
+  color: var(--fire);
 }
 
 .stat-value.burned {
-  color: var(--text-muted);
+  color: var(--ink-faint);
+  text-decoration: line-through;
 }
 
-/* Mode Switcher */
+/* Перемикач режимів — як вкладки-закладки в журналі */
 .mode-switcher {
   display: flex;
-  background: var(--section-bg);
-  padding: 2px;
-  border-radius: 5px;
-  border: 1px solid var(--panel-border);
+  align-self: flex-end;
+  gap: 2px;
 }
 
 .mode-btn {
-  background: transparent;
-  color: var(--text-muted);
-  border: none;
-  padding: 0.32rem 0.75rem;
+  background: var(--paper-2);
+  color: var(--ink-soft);
+  border: 1.5px solid var(--ink);
+  border-bottom: 0;
+  padding: 0.38rem 0.9rem 0.48rem;
+  font-family: var(--font-body);
   font-size: 0.76rem;
   font-weight: 600;
-  border-radius: 3px;
+  border-radius: var(--r) var(--r) 0 0;
   cursor: pointer;
-  transition: background-color 0.12s ease, color 0.12s ease;
+  position: relative;
+  top: 2px;
 }
 
 .mode-btn:hover {
-  color: var(--text-main);
+  background: var(--lime-wash);
+  color: var(--ink);
 }
 
 .mode-btn.active {
-  background: var(--primary-bg);
-  color: #d6ece0;
-  border: 1px solid var(--primary);
+  background: var(--lime);
+  color: var(--ink);
+  font-weight: 700;
+  /* активна вкладка «стирає» лінію під собою */
+  padding-bottom: calc(0.48rem + 2px);
+  top: 2px;
 }
 
-/* Briefing Toast */
+/* Брифінг — як приколотий папірець */
 .scenario-toast {
   position: fixed;
-  top: 58px;
-  left: 14px;
-  max-width: 380px;
+  top: 66px;
+  left: 18px;
+  max-width: 360px;
   z-index: 35;
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border-bright);
-  border-left: 3px solid var(--primary);
-  border-radius: 5px;
-  padding: 11px 14px;
-  font-size: 0.78rem;
-  line-height: 1.5;
-  color: var(--text-main);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r);
+  padding: 12px 14px 12px 16px;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--ink);
+  box-shadow: var(--stamp);
+  transform: rotate(-0.6deg);
 }
 
-/* ==================== FULLSCREEN WORKSPACE & CANVAS ==================== */
+.scenario-toast::before {
+  content: 'БРИФІНГ';
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--lime-deep);
+  margin-bottom: 4px;
+}
+
+/* ==================== WORKSPACE & CANVAS ==================== */
 main {
   position: relative;
   width: 100vw;
@@ -336,6 +435,12 @@ main {
   display: flex;
   align-items: center;
   justify-content: center;
+  /* міліметрівка під картою */
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(to right, var(--line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 .canvas-wrapper {
@@ -344,7 +449,7 @@ main {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 60px 72px 92px;
+  padding: 64px 72px 96px;
 }
 
 canvas#sim-canvas {
@@ -356,24 +461,30 @@ canvas#sim-canvas {
   object-fit: contain;
   image-rendering: pixelated;
   cursor: crosshair;
+  border: 2px solid var(--ink);
+  border-radius: var(--r);
+  box-shadow: 5px 5px 0 var(--ink);
+  background: var(--paper);
 }
 
-/* ==================== ZOOM CONTROLS ==================== */
+/* ==================== ZOOM ==================== */
+/* !important — бо кнопки створюються в app.ts з інлайн-стилями */
 #zoom-controls,
 .zoom-controls,
 .canvas-zoom,
 .canvas-wrapper > div {
   position: fixed !important;
-  right: 14px !important;
-  bottom: 42px !important;
+  right: 18px !important;
+  bottom: 48px !important;
   top: auto !important;
   z-index: 32 !important;
   display: flex;
   flex-direction: column;
   gap: 0 !important;
-  background: var(--panel-bg) !important;
-  border: 1px solid var(--panel-border-bright) !important;
-  border-radius: 5px !important;
+  background: var(--paper) !important;
+  border: 1.5px solid var(--ink) !important;
+  border-radius: var(--r) !important;
+  box-shadow: var(--stamp);
   overflow: hidden;
 }
 
@@ -381,18 +492,17 @@ canvas#sim-canvas {
 .zoom-controls button,
 .canvas-zoom button,
 .canvas-wrapper > div button {
-  width: 32px !important;
-  height: 30px !important;
+  width: 34px !important;
+  height: 32px !important;
   border-radius: 0 !important;
   background: transparent !important;
   border: 0 !important;
-  border-bottom: 1px solid var(--panel-border) !important;
-  color: var(--text-main) !important;
+  border-bottom: 1.5px solid var(--ink) !important;
+  color: var(--ink) !important;
   font-family: var(--font-mono) !important;
-  font-weight: 600 !important;
+  font-weight: 700 !important;
   box-shadow: none !important;
   cursor: pointer;
-  transition: background-color 0.12s ease;
 }
 
 #zoom-controls button:last-child,
@@ -406,14 +516,14 @@ canvas#sim-canvas {
 .zoom-controls button:hover,
 .canvas-zoom button:hover,
 .canvas-wrapper > div button:hover {
-  background: var(--hover-bg) !important;
+  background: var(--lime) !important;
 }
 
-/* Collapsible Legend Popover (Bottom Left) */
+/* ==================== LEGEND: як умовні позначки на карті ==================== */
 .legend-popover {
   position: fixed;
-  bottom: 14px;
-  left: 14px;
+  bottom: 18px;
+  left: 18px;
   z-index: 31;
 }
 
@@ -422,20 +532,22 @@ canvas#sim-canvas {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border);
-  border-radius: 5px;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r);
   padding: 6px 11px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink);
   cursor: pointer;
-  transition: border-color 0.12s ease, color 0.12s ease;
+  box-shadow: var(--stamp-sm);
 }
 
 .legend-toggle:hover {
-  border-color: var(--panel-border-bright);
-  color: var(--text-main);
+  background: var(--lime-wash);
 }
 
 .legend-toggle::-webkit-details-marker {
@@ -444,82 +556,97 @@ canvas#sim-canvas {
 
 .canvas-legend {
   position: absolute;
-  bottom: 38px;
+  bottom: 40px;
   left: 0;
-  width: 280px;
+  width: 290px;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px 10px;
-  font-size: 0.72rem;
-  color: var(--text-main);
-  background: var(--panel-bg);
-  padding: 10px 12px;
-  border-radius: 5px;
-  border: 1px solid var(--panel-border-bright);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px 14px;
+  font-size: 0.74rem;
+  color: var(--ink);
+  background: var(--paper);
+  padding: 26px 14px 12px;
+  border-radius: var(--r);
+  border: 1.5px solid var(--ink);
+  box-shadow: var(--stamp);
+}
+
+.canvas-legend::before {
+  content: 'Умовні позначення';
+  position: absolute;
+  top: 8px;
+  left: 14px;
+  font-family: var(--font-head);
+  font-style: italic;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
 }
 
 .legend-item {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   white-space: nowrap;
 }
 
 .legend-color {
-  width: 10px;
+  width: 14px;
   height: 10px;
-  border-radius: 2px;
+  border-radius: 0;
   display: inline-block;
   flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1.5px solid var(--ink);
 }
 
-/* ==================== BOTTOM TACTICAL DOCK ==================== */
+/* ==================== BOTTOM DOCK: ящик з інструментами ==================== */
 .sidebar {
   display: contents;
 }
 
 .bottom-dock {
   position: fixed;
-  bottom: 14px;
+  bottom: 18px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 30;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 10px;
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border-bright);
-  border-radius: 6px;
-  padding: 7px 10px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: var(--r);
+  padding: 8px 10px;
+  box-shadow: 4px 4px 0 var(--ink);
   max-width: calc(100vw - 320px);
 }
 
 .speed-dock {
-  bottom: 78px;
-  padding: 5px 10px;
-  border-radius: 5px;
-  background: var(--panel-bg);
+  bottom: 88px;
+  padding: 5px 8px;
+  box-shadow: var(--stamp-sm);
 }
 
 .dock-label {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 600;
+  font-size: 0.62rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
+  letter-spacing: 0.1em;
+  color: var(--ink-faint);
+  align-self: center;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
 }
 
-/* Budget Bar inside Dock */
+/* Бюджет — як шкала на лінійці */
 .budget-pill {
-  min-width: 136px;
+  min-width: 148px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 0 4px;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px 0 2px;
+  border-right: 1px dashed var(--ink-faint);
 }
 
 .control-label {
@@ -527,48 +654,58 @@ canvas#sim-canvas {
   justify-content: space-between;
   gap: 8px;
   font-size: 0.72rem;
-  color: var(--text-muted);
+  color: var(--ink-soft);
 }
 
 .budget-val {
   font-family: var(--font-mono);
-  color: var(--text-main);
-  font-weight: 600;
+  color: var(--ink);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .budget-bar-bg {
   width: 100%;
-  height: 5px;
-  background: #0e1210;
-  border-radius: 2px;
+  height: 10px;
+  background-color: var(--paper);
+  /* поділки лінійки */
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--ink-faint) 0,
+    var(--ink-faint) 1px,
+    transparent 1px,
+    transparent 10%
+  );
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
   overflow: hidden;
-  border: 1px solid var(--panel-border);
 }
 
 .budget-bar-fill {
   height: 100%;
   width: 0%;
-  background: var(--primary);
+  background: var(--lime);
+  border-right: 1.5px solid var(--ink);
   transition: width 0.2s ease, background-color 0.2s ease;
 }
 
 .floating-alert {
   position: fixed;
-  bottom: 80px;
+  bottom: 92px;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translateX(-50%) rotate(-1deg);
   z-index: 40;
-  background: #361816;
-  border: 1px solid #993b33;
-  color: #f5c2be;
+  background: var(--fire-wash);
+  border: 1.5px solid var(--fire);
+  color: #8f2a0c;
   font-size: 0.78rem;
   font-weight: 600;
-  padding: 6px 12px;
-  border-radius: 4px;
+  padding: 7px 12px;
+  border-radius: var(--r);
+  box-shadow: 3px 3px 0 var(--fire);
 }
 
-/* Flat Tactile Tool Buttons */
+/* Інструменти */
 .dock-tools {
   display: flex;
   align-items: center;
@@ -577,42 +714,43 @@ canvas#sim-canvas {
 
 .tool-tile {
   position: relative;
-  min-width: 62px;
-  height: 46px;
+  min-width: 64px;
+  height: 50px;
   padding: 0 8px;
-  background: var(--section-bg);
-  border: 1px solid var(--panel-border);
-  border-radius: 4px;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  color: var(--text-muted);
+  gap: 4px;
+  color: var(--ink);
   cursor: pointer;
-  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  box-shadow: var(--stamp-sm);
+  transition: background-color 0.1s ease;
 }
 
 .tool-tile:hover {
-  background: var(--hover-bg);
-  border-color: var(--panel-border-bright);
-  color: var(--text-main);
+  background: var(--lime-wash);
 }
 
+/* «натиснути»: кнопка падає на місце тіні */
 .tool-tile:active {
-  transform: translateY(1px);
+  transform: translate(2px, 2px);
+  box-shadow: none;
 }
 
 .tool-tile.active {
-  background: var(--primary-bg);
-  border-color: var(--primary);
-  color: #e4f2ea;
+  background: var(--lime);
+  transform: translate(2px, 2px);
+  box-shadow: none;
 }
 
 .tool-tile.danger:hover {
-  background: #2e1b19;
-  border-color: #8f3d35;
-  color: #f2c4bf;
+  background: var(--fire-wash);
+  border-color: var(--fire);
+  color: #8f2a0c;
 }
 
 .tile-name {
@@ -623,29 +761,39 @@ canvas#sim-canvas {
 
 .tile-cost {
   position: absolute;
-  top: 3px;
-  right: 4px;
+  top: -8px;
+  right: -6px;
   font-family: var(--font-mono);
   font-size: 0.56rem;
-  font-weight: 600;
-  color: var(--text-muted);
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  min-width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .tool-tile.active .tile-cost {
-  color: #9ed4b5;
+  background: var(--ink);
+  color: var(--lime);
 }
 
-/* Buttons & Matte Fire Launch CTA */
+/* Кнопки */
 .btn {
-  background: var(--section-bg);
-  color: var(--text-main);
-  border: 1px solid var(--panel-border);
-  padding: 0.4rem 0.75rem;
-  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  padding: 0.42rem 0.8rem;
+  border-radius: var(--r);
+  font-family: var(--font-body);
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.12s ease, border-color 0.12s ease;
+  box-shadow: var(--stamp-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -653,54 +801,61 @@ canvas#sim-canvas {
 }
 
 .btn:hover {
-  background: var(--hover-bg);
-  border-color: var(--panel-border-bright);
+  background: var(--lime-wash);
+}
+
+.btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
 }
 
 .btn.active {
-  background: var(--primary-bg);
-  border-color: var(--primary);
-  color: #e4f2ea;
+  background: var(--lime);
+  transform: translate(2px, 2px);
+  box-shadow: none;
 }
 
+/* «Запустити вогонь» — єдина гаряча кнопка на екрані */
 .btn-primary.launch-btn {
-  height: 46px;
-  padding: 0 16px;
-  border: 1px solid var(--accent-border);
-  border-radius: 4px;
-  background: var(--accent);
-  color: #fffaf7;
-  font-size: 0.82rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  height: 50px;
+  padding: 0 18px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r);
+  background: var(--fire);
+  color: var(--paper);
+  font-family: var(--font-head);
+  font-size: 1.05rem;
+  font-weight: 800;
   white-space: nowrap;
+  box-shadow: var(--stamp);
 }
 
 .btn-primary.launch-btn:hover {
-  background: var(--accent-hover);
+  background: #d44a22;
 }
 
 .btn-primary.launch-btn:active {
-  transform: translateY(1px);
+  transform: translate(3px, 3px);
+  box-shadow: none;
 }
 
-/* Sandbox Controls inside Bottom Dock */
+/* Пісочниця */
 .sandbox-controls {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
 .control-row {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  min-width: 104px;
+  gap: 4px;
+  min-width: 108px;
 }
 
 .control-row input[type='range'] {
   width: 100%;
-  accent-color: var(--primary);
+  accent-color: var(--lime-deep);
   cursor: pointer;
 }
 
@@ -711,16 +866,23 @@ canvas#sim-canvas {
 }
 
 .compass-dial {
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   flex-shrink: 0;
   border-radius: 50%;
-  border: 1px solid var(--panel-border-bright);
+  border: 1.5px solid var(--ink);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--section-bg);
-  color: var(--text-main);
+  background: var(--paper);
+  color: var(--ink);
+  /* хрестик сторін світу */
+  background-image:
+    linear-gradient(var(--line), var(--line)),
+    linear-gradient(var(--line), var(--line));
+  background-size: 1px 100%, 100% 1px;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 .compass-needle {
@@ -745,7 +907,7 @@ canvas#sim-canvas {
   font-size: 0.72rem;
 }
 
-/* ==================== RADIAL CONTEXT MENU (DARK FIELD NODES) ==================== */
+/* ==================== HOVER HINT & RADIAL MENU ==================== */
 .tile-hover-hint {
   position: fixed;
   pointer-events: none;
@@ -754,21 +916,19 @@ canvas#sim-canvas {
   align-items: center;
   gap: 5px;
   padding: 3px 7px;
-  border-radius: 4px;
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border-bright);
-  color: var(--text-muted);
+  border-radius: var(--r);
+  background: var(--ink);
+  color: var(--paper);
   font-size: 0.68rem;
   font-weight: 600;
   transform: translate(12px, 12px);
 }
 
 .tile-hover-hint kbd {
-  padding: 1px 4px;
-  border-radius: 3px;
-  background: var(--section-bg);
-  border: 1px solid var(--panel-border);
-  color: var(--text-main);
+  padding: 0 4px;
+  border-radius: 2px;
+  background: var(--lime);
+  color: var(--ink);
   font-family: var(--font-mono);
   font-size: 0.62rem;
 }
@@ -783,18 +943,16 @@ canvas#sim-canvas {
 
 .radial-tooltip {
   position: absolute;
-  top: -54px;
+  top: -56px;
   left: 0;
   transform: translateX(-50%);
   white-space: nowrap;
   padding: 4px 10px;
-  border-radius: 4px;
-  background: var(--panel-bg);
-  color: var(--text-main);
+  border-radius: var(--r);
+  background: var(--ink);
+  color: var(--paper);
   font-size: 0.72rem;
   font-weight: 600;
-  border: 1px solid var(--panel-border-bright);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
 }
 
 .radial-circle {
@@ -805,10 +963,10 @@ canvas#sim-canvas {
   margin-left: -23px;
   margin-top: -23px;
   border-radius: 50%;
-  border: 1px solid var(--panel-border-bright);
-  background: var(--panel-bg);
-  color: var(--text-main);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--stamp-sm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -816,10 +974,9 @@ canvas#sim-canvas {
   opacity: 0;
   transform: scale(0.4);
   transition:
-    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.12s ease,
-    background-color 0.12s ease,
-    border-color 0.12s ease;
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.1s ease,
+    background-color 0.1s ease;
 }
 
 .radial-center {
@@ -831,10 +988,10 @@ canvas#sim-canvas {
 }
 
 .radial-bottom {
-  width: 38px;
-  height: 38px;
-  margin-left: -19px;
-  margin-top: -19px;
+  width: 36px;
+  height: 36px;
+  margin-left: -18px;
+  margin-top: -18px;
 }
 
 .radial-menu.is-open .radial-center {
@@ -844,62 +1001,63 @@ canvas#sim-canvas {
 
 .radial-menu.is-open .radial-left {
   opacity: 1;
-  transform: translate(-56px, 0) scale(1);
+  transform: translate(-58px, 0) scale(1);
 }
 
 .radial-menu.is-open .radial-right {
   opacity: 1;
-  transform: translate(56px, 0) scale(1);
+  transform: translate(58px, 0) scale(1);
 }
 
 .radial-menu.is-open .radial-bottom {
   opacity: 1;
-  transform: translate(0, 50px) scale(1);
+  transform: translate(0, 52px) scale(1);
 }
 
 .radial-menu.is-open .radial-circle:hover {
-  background: var(--hover-bg);
-  border-color: var(--primary);
+  background: var(--lime);
 }
 
 .radial-menu.is-open .radial-bottom:hover {
-  border-color: #b84a27;
+  background: var(--fire-wash);
+  border-color: var(--fire);
 }
 
 .radial-icon-i {
-  font-family: 'Georgia', serif;
-  font-weight: 700;
-  font-size: 1.25rem;
-  color: #9ed4b5;
+  font-family: var(--font-head);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 1.3rem;
+  color: var(--ink);
   line-height: 1;
 }
 
 .radial-icon-close {
   font-size: 0.85rem;
   font-weight: 700;
-  color: #e07a52;
+  color: var(--fire);
   line-height: 1;
 }
 
 .radial-cost {
   position: absolute;
-  top: -5px;
-  right: -6px;
+  top: -6px;
+  right: -8px;
   padding: 1px 5px;
-  border-radius: 3px;
-  background: var(--section-bg);
-  color: #9ed4b5;
+  border-radius: var(--r);
+  background: var(--lime);
+  color: var(--ink);
   font-family: var(--font-mono);
   font-size: 0.58rem;
-  font-weight: 600;
-  border: 1px solid var(--panel-border-bright);
+  font-weight: 700;
+  border: 1.5px solid var(--ink);
 }
 
-/* ==================== RESULTS MODAL ==================== */
+/* ==================== RESULTS: як акт огляду після пожежі ==================== */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(10, 13, 11, 0.82);
+  background: rgba(24, 34, 15, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -912,96 +1070,124 @@ canvas#sim-canvas {
 }
 
 .modal-card {
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border-bright);
-  border-radius: 6px;
-  padding: 1.5rem;
-  max-width: 460px;
+  position: relative;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: var(--r);
+  padding: 1.6rem 1.6rem 1.4rem;
+  max-width: 470px;
   width: 100%;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.7);
+  box-shadow: 6px 6px 0 var(--ink);
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
 
-.modal-title {
-  font-size: 1.15rem;
+/* «Форма №» у кутку — дрібна деталь, яку видно, що вирішила людина */
+.modal-card::before {
+  content: 'ФОРМА ЗП-03 · АКТ ОГЛЯДУ';
+  position: absolute;
+  top: -11px;
+  left: 16px;
+  background: var(--paper);
+  padding: 0 6px;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
   font-weight: 700;
-  color: var(--text-main);
+  letter-spacing: 0.1em;
+  color: var(--ink-soft);
+}
+
+.modal-title {
+  font-family: var(--font-head);
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--ink);
   text-align: left;
 }
 
 .modal-metrics {
-  background: var(--section-bg);
-  border: 1px solid var(--panel-border);
-  border-radius: 5px;
-  padding: 0.8rem 0.9rem;
+  background: transparent;
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+  padding: 0.35rem 0;
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0;
 }
 
 .modal-metric-row {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   font-size: 0.84rem;
-  color: var(--text-muted);
-  border-bottom: 1px solid var(--panel-border);
-  padding-bottom: 0.4rem;
+  color: var(--ink-soft);
+  border-bottom: 1px dotted var(--ink-faint);
+  padding: 0.42rem 0;
 }
 
 .modal-metric-row:last-child {
   border-bottom: none;
-  padding-bottom: 0;
 }
 
 .modal-metric-row.highlight-row {
-  color: var(--text-main);
-  font-weight: 600;
+  color: var(--ink);
+  font-weight: 700;
 }
 
 .metric-val {
   font-family: var(--font-mono);
-  font-weight: 600;
-  color: var(--text-main);
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .metric-val.positive {
-  color: #82b898;
+  background: var(--lime);
+  padding: 0 4px;
 }
 
 .metric-val.negative {
-  color: #e07a52;
+  color: var(--fire);
 }
 
 .modal-feedback {
-  background: var(--primary-bg);
-  border-left: 3px solid var(--primary);
-  padding: 0.7rem 0.85rem;
-  border-radius: 4px;
-  font-size: 0.82rem;
-  line-height: 1.48;
-  color: #dcebe2;
+  background: var(--lime-wash);
+  border: 1.5px dashed var(--lime-deep);
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--r);
+  font-family: var(--font-head);
+  font-style: italic;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--ink);
 }
 
 .modal-card .btn-primary {
   width: 100%;
-  padding: 0.65rem;
-  background: var(--primary);
-  color: #f4faf6;
-  border: 1px solid var(--primary-hover);
-  font-weight: 600;
+  padding: 0.7rem;
+  background: var(--lime);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  font-weight: 700;
+  font-size: 0.9rem;
+  box-shadow: var(--stamp);
 }
 
 .modal-card .btn-primary:hover {
-  background: var(--primary-hover);
+  background: var(--lime-press);
+}
+
+.modal-card .btn-primary:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
 }
 
 .hidden {
   display: none !important;
 }
 
-/* ==================== SURVIVAL MODE (INTERACTIVE STORY) ==================== */
+/* ==================== SURVIVAL MODE ==================== */
 .survival-view {
   position: fixed;
   inset: 0;
@@ -1012,60 +1198,63 @@ canvas#sim-canvas {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: 64px 1.25rem 1.25rem;
-  background: var(--bg-body);
+  padding: 66px 1.25rem 1.25rem;
+  background: var(--paper);
   overflow-y: auto;
 }
 
+/* Інтро — обкладинка блокнота, а не «картка по центру» */
 .survival-intro-card {
-  max-width: 640px;
-  text-align: center;
+  max-width: 620px;
+  width: 100%;
+  text-align: left;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 1.15rem;
-  padding: 2.25rem;
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border-bright);
-  border-radius: 6px;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 2.2rem 2.2rem 2.2rem 3.2rem;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-left: 14px solid var(--lime);
+  border-radius: var(--r);
+  box-shadow: 6px 6px 0 var(--ink);
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
   user-select: none;
 }
 
-.survival-intro-card:hover {
-  background: var(--section-bg);
-  border-color: var(--primary);
+.survival-intro-card:hover .survival-intro-prompt {
+  background: var(--lime);
 }
 
 .survival-intro-icon {
-  font-size: 2.75rem;
+  font-size: 2.5rem;
 }
 
 .survival-intro-title {
-  font-size: 1.85rem;
-  font-weight: 700;
-  color: #e2b86b;
-  font-family: 'Georgia', serif;
-  letter-spacing: 0.01em;
+  font-family: var(--font-head);
+  font-size: 2.4rem;
+  font-weight: 800;
+  line-height: 1.05;
+  color: var(--ink);
 }
 
 .survival-intro-subtitle {
   font-size: 1rem;
-  color: var(--text-muted);
-  line-height: 1.55;
+  color: var(--ink-soft);
+  line-height: 1.6;
+  max-width: 46ch;
 }
 
 .survival-intro-prompt {
-  margin-top: 0.75rem;
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: #d6ece0;
-  padding: 0.6rem 1.25rem;
-  background: var(--primary-bg);
-  border-radius: 5px;
-  border: 1px solid var(--primary);
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink);
+  padding: 0.55rem 1rem;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r);
+  box-shadow: var(--stamp-sm);
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -1091,37 +1280,41 @@ canvas#sim-canvas {
   max-width: 1020px;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0;
 }
 
+/* Шапка кроку прилипає до сцени зверху, як підпис до фото в журналі */
 .survival-header-strip {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.75rem;
-  background: var(--panel-bg);
-  padding: 0.6rem 0.9rem;
-  border-radius: 5px;
-  border: 1px solid var(--panel-border);
+  background: var(--paper);
+  padding: 0.55rem 0.9rem;
+  border: 2px solid var(--ink);
+  border-bottom: 0;
+  border-radius: var(--r) var(--r) 0 0;
 }
 
 .survival-badge {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
-  padding: 0.28rem 0.65rem;
-  border-radius: 4px;
-  background: var(--section-bg);
-  color: var(--text-main);
-  border: 1px solid var(--panel-border);
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
 }
 
 .scenario-badge {
-  color: #e2b86b;
+  background: var(--lime);
 }
 
 .location-badge {
-  color: #82b8b8;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  border-style: dashed;
 }
 
 .survival-progress {
@@ -1131,54 +1324,52 @@ canvas#sim-canvas {
 }
 
 .step-num {
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--text-main);
+  font-family: var(--font-head);
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--ink);
 }
 
 .progress-dots {
   display: flex;
-  gap: 6px;
+  gap: 4px;
 }
 
+/* прогрес — як позначки олівцем «|||» */
 .progress-dots .dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
-  background: var(--section-bg);
-  border: 1px solid var(--panel-border-bright);
-  transition: background-color 0.15s ease;
+  width: 5px;
+  height: 14px;
+  border-radius: 0;
+  background: transparent;
+  border: 1.5px solid var(--ink);
 }
 
 .progress-dots .dot.active {
-  background: var(--accent);
-  border-color: var(--accent-border);
+  background: var(--fire);
+  border-color: var(--fire);
 }
 
 .progress-dots .dot.completed {
-  background: var(--primary);
-  border-color: var(--primary-hover);
+  background: var(--ink);
 }
 
 .survival-narrative-card {
   display: flex;
   align-items: center;
   gap: 1.25rem;
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border-bright);
-  border-left: 3px solid #d9823b;
-  border-radius: 5px;
-  padding: 1.15rem 1.5rem;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r);
+  padding: 1.1rem 1.4rem;
 }
 
 .narrative-visual-icon {
-  font-size: 2.5rem;
+  font-size: 2.4rem;
   flex-shrink: 0;
-  background: var(--section-bg);
-  padding: 0.65rem;
-  border-radius: 5px;
-  border: 1px solid var(--panel-border);
+  padding: 0.5rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--lime-wash);
 }
 
 .narrative-visual-icon.wind-right {
@@ -1215,39 +1406,36 @@ canvas#sim-canvas {
 
 .narrative-label {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.64rem;
   text-transform: uppercase;
-  color: #e2a96b;
+  color: var(--lime-deep);
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.12em;
   margin-bottom: 0.3rem;
 }
 
 .narrative-text {
-  font-size: 1.1rem;
-  line-height: 1.5;
-  color: var(--text-main);
-  font-family: 'Georgia', serif;
+  font-family: var(--font-head);
+  font-size: 1.2rem;
+  line-height: 1.45;
+  color: var(--ink);
 }
 
-/* -------------------------------------------------------------------------
-   НОВИЙ ВІЗУАЛ ОПИТУВАННЯ ВІД ПЕРШОЇ ОСОБИ (POV) ТА ЦЕНТРАЛЬНИЙ ДІАЛОГ
-   Відповідно до референсу форми: по центру питання, знизу варіанти вибору
-   ------------------------------------------------------------------------- */
+/* POV-сцена */
 .survival-pov-container {
   position: relative;
   width: 100%;
-  max-width: 960px;
+  max-width: 1020px;
   height: 500px;
-  margin: 0 auto;
-  border-radius: 8px;
+  margin: 0;
+  border-radius: 0 0 var(--r) var(--r);
   overflow: hidden;
-  border: 1px solid var(--panel-border-bright);
-  background: #101512;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+  border: 2px solid var(--ink);
+  background: var(--paper-2);
+  box-shadow: 6px 6px 0 var(--ink);
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-end;
+  justify-content: flex-start;
 }
 
 .survival-pov-bg {
@@ -1266,23 +1454,22 @@ canvas#sim-canvas {
   display: block;
 }
 
+/* Діалог — не скло по центру, а суцільний аркуш, притиснутий до лівого нижнього кута */
 .survival-dialog-card {
   position: relative;
   z-index: 10;
-  width: 90%;
-  max-width: 660px;
-  background: rgba(14, 20, 17, 0.9);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1.5px solid rgba(226, 184, 107, 0.5);
-  border-radius: 12px;
-  padding: 1.6rem 2rem;
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.75), 0 0 24px rgba(226, 184, 107, 0.12);
+  width: min(620px, 92%);
+  margin: 0 0 18px 18px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: var(--r);
+  padding: 1.2rem 1.4rem 1.1rem;
+  box-shadow: 5px 5px 0 var(--ink);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 1.15rem;
+  align-items: stretch;
+  text-align: left;
+  gap: 0.9rem;
 }
 
 .survival-dialog-header {
@@ -1290,47 +1477,48 @@ canvas#sim-canvas {
   align-items: center;
   gap: 0.5rem;
   font-family: var(--font-mono);
-  font-size: 0.76rem;
+  font-size: 0.64rem;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #e2b86b;
+  letter-spacing: 0.1em;
+  color: var(--ink-soft);
   font-weight: 700;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px dashed var(--ink-faint);
 }
 
 .dialog-badge.location {
-  color: #82b8b8;
+  color: var(--ink);
 }
 
 .dialog-dot {
-  color: #5a7566;
+  color: var(--ink-faint);
 }
 
 .dialog-badge.phase {
-  color: #f0c978;
+  background: var(--lime);
+  color: var(--ink);
+  padding: 1px 5px;
 }
 
 .survival-dialog-question {
-  font-size: 1.08rem;
-  line-height: 1.55;
-  color: #fbf7ee;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-head);
+  font-size: 1.25rem;
+  line-height: 1.4;
+  color: var(--ink);
   font-weight: 500;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
-  max-width: 600px;
 }
 
 .survival-dialog-choices {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1rem;
+  gap: 0.7rem;
   width: 100%;
-  margin-top: 0.2rem;
 }
 
 @media (max-width: 640px) {
   .survival-dialog-choices {
     grid-template-columns: 1fr;
-    gap: 0.65rem;
+    gap: 0.55rem;
   }
 
   .survival-pov-container {
@@ -1338,68 +1526,60 @@ canvas#sim-canvas {
   }
 
   .survival-dialog-card {
-    padding: 1.25rem 1.25rem;
+    padding: 1rem;
+    margin: 0 0 10px 10px;
   }
 }
 
 .survival-dialog-choice {
   display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  background: rgba(30, 42, 36, 0.95);
-  border: 1.5px solid #486153;
-  border-radius: 8px;
-  padding: 0.9rem 1.1rem;
-  color: #e6f0ea;
+  align-items: flex-start;
+  gap: 0.7rem;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r);
+  padding: 0.75rem 0.9rem;
+  color: var(--ink);
   text-align: left;
   cursor: pointer;
-  transition: all 0.16s ease;
   user-select: none;
-  font-size: 0.92rem;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
   line-height: 1.4;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--stamp-sm);
 }
 
 .survival-dialog-choice:hover {
-  background: #2b4034;
-  border-color: #81c784;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), 0 0 12px rgba(129, 199, 132, 0.2);
-  color: #ffffff;
+  background: var(--lime-wash);
 }
 
 .survival-dialog-choice:active {
-  transform: translateY(0);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  transform: translate(2px, 2px);
+  box-shadow: none;
+  background: var(--lime);
 }
 
-.btn-choice-a:hover .choice-badge {
-  background: rgba(96, 165, 250, 0.3);
-  border-color: #60a5fa;
-  color: #93c5fd;
-}
-
+.btn-choice-a:hover .choice-badge,
 .btn-choice-b:hover .choice-badge {
-  background: rgba(74, 222, 128, 0.3);
-  border-color: #4ade80;
-  color: #86efac;
+  background: var(--lime);
 }
 
+/* буква варіанта — обведена в кружечок ручкою */
 .choice-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 4px;
-  background: rgba(226, 184, 107, 0.18);
-  border: 1px solid #e2b86b;
-  color: #fef08a;
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  font-weight: 700;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: transparent;
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+  font-family: var(--font-head);
+  font-style: italic;
+  font-size: 1rem;
+  font-weight: 800;
   flex-shrink: 0;
-  transition: all 0.16s ease;
 }
 
 .choice-text {
@@ -1408,32 +1588,34 @@ canvas#sim-canvas {
 }
 
 .survival-dialog-hint {
-  font-size: 0.76rem;
-  color: #98a89e;
-  margin-top: -0.2rem;
+  font-size: 0.72rem;
+  color: var(--ink-faint);
 }
 
 .survival-dialog-hint kbd {
-  background: rgba(0, 0, 0, 0.45);
-  border: 1px solid #4a6355;
-  border-radius: 3px;
-  padding: 1px 6px;
-  color: #e2b86b;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  border-bottom-width: 2px;
+  border-radius: 2px;
+  padding: 0 5px;
+  color: var(--ink);
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.68rem;
 }
 
+/* Поразка — як запис червоною ручкою */
 .survival-fail-card {
-  max-width: 620px;
+  max-width: 600px;
   width: 100%;
-  background: #221414;
-  border: 1px solid #993b33;
-  border-radius: 6px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: var(--r);
   padding: 2rem;
-  text-align: center;
+  text-align: left;
   display: flex;
   flex-direction: column;
-  gap: 1.15rem;
+  gap: 1.1rem;
+  box-shadow: 6px 6px 0 var(--fire);
   animation: shake 0.35s ease;
 }
 
@@ -1452,177 +1634,251 @@ canvas#sim-canvas {
 }
 
 .fail-icon {
-  font-size: 3rem;
+  font-size: 2.6rem;
 }
 
+/* заголовок поразки — як штамп, трохи криво */
 .fail-title {
-  font-size: 1.8rem;
-  color: #e8958e;
-  font-family: 'Georgia', serif;
+  align-self: flex-start;
+  font-family: var(--font-mono);
+  font-size: 1.3rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fire);
+  border: 3px solid var(--fire);
+  padding: 0.2rem 0.7rem;
+  transform: rotate(-3deg);
 }
 
 .fail-reason-box {
-  background: #170d0d;
-  padding: 1.1rem;
-  border-radius: 4px;
-  border-left: 3px solid #b84a27;
+  background: var(--fire-wash);
+  padding: 1rem 1.1rem;
+  border-radius: var(--r);
+  border-left: 4px solid var(--fire);
 }
 
 .fail-reason-text {
-  font-size: 1.02rem;
-  line-height: 1.5;
-  color: var(--text-main);
+  font-family: var(--font-head);
+  font-size: 1.12rem;
+  line-height: 1.45;
+  color: var(--ink);
 }
 
 .fail-actions {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
-  margin-top: 0.4rem;
+  gap: 0.6rem;
+  margin-top: 0.3rem;
 }
 
+/* Перемога */
 .survival-victory-card {
   max-width: 880px;
   width: 100%;
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border-bright);
-  border-radius: 6px;
-  padding: 1.75rem;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: var(--r);
+  padding: 1.8rem 2rem;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1.3rem;
+  box-shadow: 6px 6px 0 var(--ink);
 }
 
 .victory-header {
-  text-align: center;
+  text-align: left;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 1rem;
+  align-items: center;
 }
 
 .victory-badge-icon {
-  font-size: 2.8rem;
+  grid-row: span 2;
+  font-size: 2.4rem;
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--lime);
 }
 
 .victory-title {
-  font-size: 1.9rem;
-  color: #e2b86b;
-  font-family: 'Georgia', serif;
-  margin-top: 0.2rem;
+  font-family: var(--font-head);
+  font-size: 2.2rem;
+  font-weight: 800;
+  line-height: 1.05;
+  color: var(--ink);
 }
 
 .victory-subtitle {
-  font-size: 1rem;
-  color: var(--text-muted);
+  font-size: 0.95rem;
+  color: var(--ink-soft);
   margin-top: 0.2rem;
 }
 
 .victory-narrative-box {
-  background: var(--section-bg);
-  padding: 0.9rem 1.15rem;
-  border-radius: 4px;
-  border-left: 3px solid var(--primary);
+  background: transparent;
+  padding: 0.2rem 0 0.2rem 1.1rem;
+  border-left: 3px solid var(--lime);
 }
 
 .rules-section-title {
-  font-size: 1.05rem;
-  color: #e2b86b;
-  margin-bottom: 0.65rem;
+  font-family: var(--font-head);
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--ink);
+  margin-bottom: 0.6rem;
 }
 
+/* Пам'ятка — нумерований список у дві колонки, без «карток» */
 .rules-grid {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.6rem;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  border-top: 1.5px solid var(--ink);
+}
+
+@media (max-width: 720px) {
+  .rules-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .rule-card {
   display: flex;
   align-items: flex-start;
   gap: 0.8rem;
-  background: var(--section-bg);
-  border: 1px solid var(--panel-border);
-  border-radius: 5px;
-  padding: 0.75rem 0.95rem;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px dotted var(--ink-faint);
+  border-radius: 0;
+  padding: 0.75rem 0.6rem 0.75rem 0;
 }
 
 .rule-icon {
-  font-size: 1.35rem;
+  font-family: var(--font-head);
+  font-size: 1.6rem;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1;
+  color: var(--ink);
+  background: linear-gradient(transparent 55%, var(--lime) 55%);
+  border: 0;
+  border-radius: 0;
+  padding: 0 2px;
   flex-shrink: 0;
 }
 
 .rule-title {
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 700;
-  color: #9ed4b5;
+  color: var(--ink);
   margin-bottom: 0.15rem;
 }
 
 .rule-text {
-  font-size: 0.85rem;
-  line-height: 1.45;
-  color: var(--text-main);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
 }
 
 .victory-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.85rem;
-  justify-content: center;
-  margin-top: 0.4rem;
+  gap: 0.8rem;
+  justify-content: flex-start;
+  margin-top: 0.3rem;
+}
+
+/* Основні кнопки в survival (.btn-primary без .launch-btn) */
+.btn.btn-primary:not(.launch-btn) {
+  background: var(--lime);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: var(--stamp);
+}
+
+.btn.btn-primary:not(.launch-btn):hover {
+  background: var(--lime-press);
+}
+
+.btn.btn-primary:not(.launch-btn):active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
 }
 
 .btn-large {
-  padding: 0.7rem 1.5rem;
+  padding: 0.7rem 1.4rem;
   font-size: 0.92rem;
 }
 
 .btn-secondary {
-  background: var(--section-bg);
-  color: var(--text-main);
-  border: 1px solid var(--panel-border-bright);
+  background: var(--paper);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
 }
 
 .btn-secondary:hover {
-  background: var(--hover-bg);
+  background: var(--paper-3);
 }
 
 footer {
   position: fixed;
-  bottom: 14px;
-  right: 14px;
+  bottom: 18px;
+  right: 18px;
   z-index: 25;
   font-family: var(--font-mono);
-  font-size: 0.64rem;
-  color: var(--text-dim);
+  font-size: 0.62rem;
+  color: var(--ink-faint);
   pointer-events: none;
 }
 
-/* ==================== RESPONSIVE (1366x768 & COMPACT SCREENS) ==================== */
+/* ==================== RESPONSIVE ==================== */
 @media (max-width: 1180px) {
   .logo-title p {
     display: none;
   }
 
-  .telemetry-bar {
-    gap: 8px;
+  .tele-chip {
+    padding: 0 8px;
   }
 
   .bottom-dock {
     max-width: calc(100vw - 32px);
   }
 }
-/* ==================== HOME / LANDING SCREEN ==================== */
+
+/* ==================== HOME: розворот топографічної карти ==================== */
 .home-screen {
   position: fixed;
   inset: 0;
   z-index: 100000;
   display: grid;
-  grid-template-rows: 44px 1fr 38px;
-  background-color: var(--bg-body);
-  /* Тонка картографічна координатна сітка без градієнтів і світіння */
+  grid-template-rows: 44px 1fr 36px;
+  background-color: var(--paper);
+  /* горизонталі рельєфу — кільця, як на топокарті */
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  background-size: 48px 48px;
-  color: var(--text-main);
+    repeating-radial-gradient(
+      ellipse at 85% 30%,
+      transparent 0,
+      transparent 22px,
+      rgba(78, 122, 8, 0.13) 22px,
+      rgba(78, 122, 8, 0.13) 23.5px
+    ),
+    repeating-radial-gradient(
+      ellipse at 8% 95%,
+      transparent 0,
+      transparent 30px,
+      rgba(78, 122, 8, 0.09) 30px,
+      rgba(78, 122, 8, 0.09) 31.5px
+    );
+  color: var(--ink);
   transition: opacity 0.22s ease;
 }
 
@@ -1636,20 +1892,21 @@ footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 18px;
-  background: var(--panel-bg);
+  padding: 0 20px;
+  background: var(--paper);
   font-family: var(--font-mono);
-  font-size: 0.7rem;
-  color: var(--text-muted);
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
 }
 
 .home-topbar {
-  border-bottom: 1px solid var(--panel-border);
+  border-bottom: 2px solid var(--ink);
 }
 
 .home-bottombar {
-  border-top: 1px solid var(--panel-border);
-  color: var(--text-dim);
+  border-top: 1.5px solid var(--ink);
+  color: var(--ink-faint);
 }
 
 .home-coords {
@@ -1659,221 +1916,243 @@ footer {
 }
 
 .status-dot {
-  width: 7px;
-  height: 7px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
-  background: var(--primary);
+  background: var(--lime);
+  border: 1.5px solid var(--ink);
 }
 
+/* Карта зміщена вліво — асиметрія навмисна */
 .home-container {
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 20px;
+  justify-content: flex-start;
+  padding: 24px 24px 24px 9vw;
   overflow-y: auto;
 }
 
 .home-card {
   width: 100%;
-  max-width: 740px;
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border-bright);
-  border-radius: 6px;
-  padding: 28px;
+  max-width: 700px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: var(--r);
+  padding: 30px 32px 28px;
   display: flex;
   flex-direction: column;
   gap: 22px;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+  box-shadow: 8px 8px 0 var(--ink);
 }
 
 .home-header {
   display: flex;
-  align-items: center;
-  gap: 14px;
+  align-items: flex-start;
+  gap: 16px;
 }
 
 .home-logo {
-  width: 46px;
-  height: 46px;
+  width: 58px;
+  height: 58px;
   object-fit: contain;
-  border-radius: 6px;
-  background: var(--section-bg);
-  border: 1px solid var(--panel-border);
-  padding: 4px;
+  border-radius: 50%;
+  background: var(--lime);
+  border: 2px solid var(--ink);
+  padding: 6px;
+  flex-shrink: 0;
 }
 
 .home-title-group {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 
 .home-kicker {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: #82b898;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--lime-deep);
 }
 
 .home-title {
-  font-size: 1.75rem;
-  font-weight: 700;
+  font-family: var(--font-head);
+  font-size: 2.9rem;
+  font-weight: 800;
   letter-spacing: -0.01em;
-  color: var(--text-main);
-  line-height: 1.15;
+  color: var(--ink);
+  line-height: 0.95;
 }
 
 .home-lead {
-  font-size: 0.92rem;
-  line-height: 1.6;
-  color: var(--text-muted);
-  max-width: 64ch;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--ink-soft);
+  max-width: 58ch;
 }
 
-/* Картки вибору режиму */
+/* Режими — нумерований список-зміст, а не три однакові картки */
 .home-modes {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border-top: 1.5px solid var(--ink);
 }
 
 .home-mode-card {
   text-align: left;
-  background: var(--section-bg);
-  border: 1px solid var(--panel-border);
-  border-radius: 5px;
-  padding: 13px 14px;
-  color: var(--text-main);
+  background: transparent;
+  border: 0;
+  border-bottom: 1.5px solid var(--ink);
+  border-radius: 0;
+  padding: 12px 10px 12px 4px;
+  color: var(--ink);
   cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  transition: background-color 0.12s ease, border-color 0.12s ease;
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  row-gap: 2px;
+  transition: background-color 0.1s ease;
 }
 
 .home-mode-card:hover {
-  background: var(--hover-bg);
-  border-color: var(--panel-border-bright);
+  background: var(--lime-wash);
 }
 
 .home-mode-card.is-selected {
-  background: var(--primary-bg);
-  border-color: var(--primary);
+  background: var(--lime);
 }
 
 .mode-card-top {
+  grid-row: span 2;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  color: var(--text-muted);
+  justify-content: flex-start;
+  color: var(--ink);
 }
 
 .home-mode-card.is-selected .mode-card-top {
-  color: #9ed4b5;
+  color: var(--ink);
 }
 
 .mode-index {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 600;
+  font-family: var(--font-head);
+  font-style: italic;
+  font-size: 1.8rem;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .mode-card-title {
-  font-size: 0.88rem;
+  font-family: var(--font-head);
+  font-size: 1.15rem;
   font-weight: 700;
-  color: var(--text-main);
+  color: var(--ink);
 }
 
 .mode-card-desc {
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   line-height: 1.45;
-  color: var(--text-muted);
+  color: var(--ink-soft);
 }
 
 .home-mode-card.is-selected .mode-card-desc {
-  color: #cbe0d4;
+  color: var(--ink);
 }
 
-/* Панель кнопок дії */
 .home-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
-  padding-top: 4px;
+  gap: 14px;
+  padding-top: 2px;
 }
 
+/* Головна кнопка — салатова «табличка» зі штамп-тінню */
 .btn-start-game {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  height: 44px;
-  padding: 0 24px;
-  background: var(--accent);
-  color: #fffaf7;
-  border: 1px solid var(--accent-border);
-  border-radius: 4px;
-  font-family: var(--font-family);
-  font-size: 0.92rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  gap: 10px;
+  height: 50px;
+  padding: 0 26px;
+  background: var(--lime);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: var(--r);
+  font-family: var(--font-head);
+  font-size: 1.2rem;
+  font-weight: 800;
   cursor: pointer;
-  transition: background-color 0.12s ease, transform 0.06s ease;
+  box-shadow: 4px 4px 0 var(--ink);
 }
 
 .btn-start-game:hover {
-  background: var(--accent-hover);
+  background: var(--lime-press);
 }
 
 .btn-start-game:active {
-  transform: translateY(1px);
+  transform: translate(4px, 4px);
+  box-shadow: none;
 }
 
 .btn-home-secondary,
 .btn-home-ghost {
-  height: 44px;
-  padding: 0 15px;
-  border-radius: 4px;
-  font-family: var(--font-family);
-  font-size: 0.82rem;
+  height: 50px;
+  padding: 0 14px;
+  border-radius: var(--r);
+  font-family: var(--font-body);
+  font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
 .btn-home-secondary {
-  background: var(--section-bg);
-  color: var(--text-main);
-  border: 1px solid var(--panel-border-bright);
+  background: var(--paper);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  box-shadow: var(--stamp-sm);
 }
 
 .btn-home-secondary:hover {
-  background: var(--hover-bg);
+  background: var(--paper-3);
 }
 
+.btn-home-secondary:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+/* «Ghost» — просто підкреслене посилання */
 .btn-home-ghost {
   background: transparent;
-  color: var(--text-muted);
-  border: 1px solid transparent;
+  color: var(--ink-soft);
+  border: 0;
+  height: auto;
+  padding: 0;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--lime-deep);
 }
 
 .btn-home-ghost:hover {
-  background: var(--section-bg);
-  color: var(--text-main);
+  color: var(--ink);
+  background: linear-gradient(transparent 60%, var(--lime) 60%);
 }
 
-/* Згорнута технічна довідка про модель */
+/* Технічна довідка — як таблиця в додатку до звіту */
 .home-model-drawer {
-  background: var(--section-bg);
-  border: 1px solid var(--panel-border);
-  border-left: 3px solid var(--primary);
-  border-radius: 4px;
+  background: var(--paper-2);
+  border: 1.5px dashed var(--ink-soft);
+  border-radius: var(--r);
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
 }
 
 .model-spec {
@@ -1881,34 +2160,39 @@ footer {
   justify-content: space-between;
   gap: 12px;
   font-size: 0.78rem;
-  border-bottom: 1px solid var(--panel-border);
-  padding-bottom: 6px;
+  border-bottom: 1px dotted var(--ink-faint);
+  padding: 6px 0;
 }
 
 .model-spec:last-child {
   border-bottom: none;
-  padding-bottom: 0;
 }
 
 .spec-label {
-  color: var(--text-muted);
+  color: var(--ink-soft);
   white-space: nowrap;
 }
 
 .spec-val {
-  color: var(--text-main);
+  color: var(--ink);
   font-family: var(--font-mono);
-  font-size: 0.73rem;
+  font-size: 0.72rem;
   text-align: right;
 }
 
 @media (max-width: 720px) {
-  .home-card {
-    padding: 20px;
+  .home-container {
+    padding: 16px;
+    justify-content: center;
   }
 
-  .home-modes {
-    grid-template-columns: 1fr;
+  .home-card {
+    padding: 20px;
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+
+  .home-title {
+    font-size: 2.2rem;
   }
 
   .btn-start-game {
@@ -1928,15 +2212,16 @@ footer {
     display: none;
   }
 }
-/* ==================== WORKADVENTURE WALK VIEW ==================== */
+
+/* ==================== WALK VIEW (Phaser) ==================== */
 .walk-shell {
   display: flex;
   flex-direction: column;
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border-bright);
-  border-radius: 6px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: var(--r);
   overflow: hidden;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
+  box-shadow: 6px 6px 0 var(--ink);
 }
 
 .walk-hud-top {
@@ -1944,9 +2229,9 @@ footer {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 9px 14px;
-  background: var(--section-bg);
-  border-bottom: 1px solid var(--panel-border);
+  padding: 8px 14px;
+  background: var(--paper);
+  border-bottom: 2px solid var(--ink);
 }
 
 .walk-hud-left {
@@ -1957,19 +2242,21 @@ footer {
 
 .walk-badge {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.66rem;
   font-weight: 700;
+  letter-spacing: 0.06em;
   padding: 2px 7px;
-  border-radius: 3px;
-  background: var(--primary-bg);
-  border: 1px solid var(--primary);
-  color: #d6ece0;
+  border-radius: var(--r);
+  background: var(--lime);
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
 }
 
 .walk-location {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--text-main);
+  font-family: var(--font-head);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .walk-viewport {
@@ -1982,7 +2269,7 @@ footer {
   align-items: center;
   justify-content: center;
   line-height: 0;
-  background: transparent;
+  background: var(--paper-2);
   overflow: hidden;
 }
 
@@ -2006,54 +2293,65 @@ footer {
   max-width: 100%;
   height: auto !important;
 }
+
+/* Підказка — смужка-стрічка зліва знизу, а не «пігулка» по центру */
 .walk-guide-bar {
   position: absolute;
   bottom: 12px;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 12px;
+  transform: none;
   z-index: 10;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 7px 14px;
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border-bright);
-  border-radius: 5px;
-  color: var(--text-main);
+  padding: 7px 12px;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r);
+  color: var(--ink);
   font-size: 0.8rem;
   line-height: 1.3;
   white-space: nowrap;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--stamp);
 }
 
 .walk-guide-bar.is-near {
-  background: var(--primary-bg);
-  border-color: var(--primary);
+  background: var(--lime);
 }
 
 .walk-interact-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 9px;
-  background: var(--primary);
-  border: 1px solid var(--primary-hover);
-  border-radius: 4px;
-  color: #f4faf6;
+  padding: 3px 9px;
+  background: var(--ink);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r);
+  color: var(--paper);
   font-size: 0.76rem;
   font-weight: 600;
   cursor: pointer;
 }
 
-.walk-interact-btn kbd,
-.walk-controls-bar kbd {
-  padding: 1px 5px;
-  border-radius: 3px;
-  background: var(--section-bg);
-  border: 1px solid var(--panel-border-bright);
-  color: var(--text-main);
+.walk-interact-btn kbd {
+  padding: 0 5px;
+  border-radius: 2px;
+  background: var(--lime);
+  border: 0;
+  color: var(--ink);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.66rem;
+}
+
+.walk-controls-bar kbd {
+  padding: 0 5px;
+  border-radius: 2px;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  border-bottom-width: 2px;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
 }
 
 .walk-controls-bar {
@@ -2062,20 +2360,8 @@ footer {
   justify-content: space-between;
   gap: 16px;
   padding: 7px 14px;
-  background: var(--panel-bg);
-  border-top: 1px solid var(--panel-border);
+  background: var(--paper);
+  border-top: 2px solid var(--ink);
   font-size: 0.74rem;
-  color: var(--text-muted);
-}
-
-.rule-icon {
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: #9ed4b5;
-  background: var(--primary-bg);
-  border: 1px solid var(--primary);
-  border-radius: 4px;
-  padding: 4px 7px;
-  flex-shrink: 0;
+  color: var(--ink-soft);
 }
