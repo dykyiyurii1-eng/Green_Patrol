@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { colorNum } from '../theme';
 
 export interface WalkOptions {
   parent: HTMLElement;
@@ -9,6 +10,33 @@ export interface WalkOptions {
   onNearChange: (near: boolean) => void;
   onStatusChange?: (text: string, canInteract: boolean) => void;
   onInteract: () => void;
+  /** Персонаж зайшов у вогонь: показати поразку з поясненням причини */
+  onDeath?: (reason: string) => void;
+}
+
+/**
+ * «Вогонь має вбивати».
+ * Якщо тіло персонажа перетинає будь-яку зону з групи fireZones —
+ * гра зупиняється, камера трясеться й спалахує, і через пів секунди
+ * викликається opts.onDeath(reason) — SurvivalMode показує екран поразки.
+ */
+export function killOnTouch(
+  scene: Phaser.Scene,
+  hero: HeroRig,
+  fireZones: Phaser.Physics.Arcade.StaticGroup,
+  opts: WalkOptions,
+  reason: string
+): void {
+  let dead = false; // щоб смерть спрацювала один раз, а не 60 разів на секунду
+  scene.physics.add.overlap(hero.container, fireZones, () => {
+    if (dead) return;
+    dead = true;
+    scene.physics.pause(); // персонаж більше не рухається
+    const fire = colorNum('fire');
+    scene.cameras.main.shake(300, 0.012);
+    scene.cameras.main.flash(350, (fire >> 16) & 255, (fire >> 8) & 255, fire & 255);
+    scene.time.delayedCall(450, () => opts.onDeath?.(reason));
+  });
 }
 
 export interface LandmarkSpot {

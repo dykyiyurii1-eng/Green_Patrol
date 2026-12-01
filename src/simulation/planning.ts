@@ -160,6 +160,7 @@ export class PlanningManager {
     this.budgetUsed = 0;
     this.grid.terrain.set(originalGrid.terrain);
     this.grid.state.set(originalGrid.state);
+    this.grid.wetTicks.set(originalGrid.wetTicks);
     this.grid.watchTowers = originalGrid.watchTowers.map((t) => ({ ...t }));
     this.lastErrorMessage = '';
   }

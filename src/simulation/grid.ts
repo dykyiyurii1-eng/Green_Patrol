@@ -17,6 +17,10 @@ export class SimulationGrid {
   burnTicks: Uint8Array;
   /** Active watchtowers / water mitigation points */
   watchTowers: WatchTower[];
+  /** Скільки ходів клітинка ще мокра після гасіння (0 = суха). Мокра не займається. */
+  wetTicks: Uint8Array;
+  /** 1 = зона з підвищеним радіаційним фоном: наземні бригади сюди не заходять. */
+  hazard: Uint8Array;
 
   constructor(width: number = 30, height: number = 30) {
     this.width = width;
@@ -31,6 +35,8 @@ export class SimulationGrid {
     this.elevation.fill(0.0);
     this.burnTicks = new Uint8Array(this.size);
     this.watchTowers = [];
+    this.wetTicks = new Uint8Array(this.size);
+    this.hazard = new Uint8Array(this.size);
   }
 
   getIndex(x: number, y: number): number {
@@ -113,6 +119,8 @@ export class SimulationGrid {
     copy.elevation.set(this.elevation);
     copy.burnTicks.set(this.burnTicks);
     copy.watchTowers = this.watchTowers.map((t) => ({ ...t }));
+    copy.wetTicks.set(this.wetTicks);
+    copy.hazard.set(this.hazard);
     return copy;
   }
 

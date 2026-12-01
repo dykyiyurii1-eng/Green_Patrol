@@ -5,7 +5,9 @@ import {
   ensureWalkTextures,
   createHeroRig,
   updateHeroRig,
+  killOnTouch,
 } from './walkTypes';
+import { color, colorNum, FONT_BODY, FONT_MONO } from '../theme';
 
 const CORRIDOR_MAP: number[][] = [
   [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
@@ -51,8 +53,9 @@ export class CorridorScene extends Phaser.Scene {
     const offsetX = Math.floor((viewW - worldW) / 2);
     const offsetY = Math.floor((viewH - worldH) / 2);
 
-    this.cameras.main.setBackgroundColor('#0d110f');
+    this.cameras.main.setBackgroundColor(color('paper-2'));
     const walls = this.physics.add.staticGroup();
+    const fireZones = this.physics.add.staticGroup(); // клітинки, які вбивають
     const fireSprites: Phaser.GameObjects.Sprite[] = [];
 
     CORRIDOR_MAP.forEach((row, y) => {
@@ -77,9 +80,9 @@ export class CorridorScene extends Phaser.Scene {
           this.add.image(cx, cy, 'indoor-door').setDepth(5);
           this.add
             .text(cx, cy + 24, 'СПАЛЬНЯ', {
-              fontFamily: 'monospace',
+              fontFamily: FONT_MONO,
               fontSize: '9px',
-              color: '#939e98',
+              color: color('ink-soft'),
             })
             .setOrigin(0.5)
             .setDepth(900);
@@ -89,9 +92,10 @@ export class CorridorScene extends Phaser.Scene {
         } else if (id === 6) {
           const fire = this.add.sprite(cx, cy - 6, 'fire-0').setDepth(10);
           fireSprites.push(fire);
-          const col = this.add.rectangle(cx, cy, this.TILE * 0.8, this.TILE * 0.8);
-          this.physics.add.existing(col, true);
-          walls.add(col);
+          // Зона трохи менша за клітинку, щоб смерть не наставала від «подряпини»
+          const zone = this.add.rectangle(cx, cy, this.TILE * 0.6, this.TILE * 0.6);
+          this.physics.add.existing(zone, true);
+          fireZones.add(zone);
         }
       });
     });
@@ -126,8 +130,8 @@ export class CorridorScene extends Phaser.Scene {
 
     // Маркер біля виходу
     const exitPulse = this.add
-      .circle(this.exitPos.x, this.exitPos.y, 18, 0x3b7a57, 0.3)
-      .setStrokeStyle(2, 0x6ec293, 0.95)
+      .circle(this.exitPos.x, this.exitPos.y, 18, colorNum('lime'), 0.45)
+      .setStrokeStyle(2, colorNum('ink'), 0.95)
       .setDepth(6)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => {
@@ -145,8 +149,8 @@ export class CorridorScene extends Phaser.Scene {
     });
 
     this.add
-      .rectangle(this.exitPos.x - 4, this.exitPos.y - 28, 120, 20, 0x181e1b, 0.95)
-      .setStrokeStyle(1, 0x6ec293)
+      .rectangle(this.exitPos.x - 4, this.exitPos.y - 28, 120, 20, colorNum('paper'), 1)
+      .setStrokeStyle(1.5, colorNum('ink'))
       .setDepth(950)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => {
@@ -156,9 +160,9 @@ export class CorridorScene extends Phaser.Scene {
 
     this.add
       .text(this.exitPos.x - 4, this.exitPos.y - 28, 'ВИХІД З ХАТИ [E]', {
-        fontFamily: 'monospace',
+        fontFamily: FONT_MONO,
         fontSize: '10px',
-        color: '#6ec293',
+        color: color('ink'),
         fontStyle: 'bold',
       })
       .setOrigin(0.5)
@@ -166,16 +170,16 @@ export class CorridorScene extends Phaser.Scene {
 
     this.add
       .text(viewW / 2, Math.max(14, offsetY - 14), 'ХАТА ФЕРМЕРА · ЗАДИМЛЕНИЙ КОРИДОР', {
-        fontFamily: 'monospace',
+        fontFamily: FONT_MONO,
         fontSize: '11px',
-        color: '#c99e5b',
+        color: color('ink-soft'),
       })
       .setOrigin(0.5)
       .setDepth(900);
 
     this.targetMarker = this.add
-      .circle(0, 0, 8, 0x6ec293, 0.25)
-      .setStrokeStyle(1.5, 0x9ed4b5)
+      .circle(0, 0, 8, colorNum('lime'), 0.5)
+      .setStrokeStyle(1.5, colorNum('ink'))
       .setVisible(false)
       .setDepth(10);
 
@@ -190,12 +194,20 @@ export class CorridorScene extends Phaser.Scene {
       this.targetMarker.setVisible(false);
     });
 
+    killOnTouch(
+      this,
+      this.hero,
+      fireZones,
+      this.opts,
+      'Ти пішов просто у вогонь. Крізь полум’я не проскочиш «швидко»: гарячий дим і жар обпікають за лічені секунди. Обходь вогнище і рухайся до виходу низом, де менше диму.'
+    );
+
     this.bubbleBg = this.add.graphics();
     this.bubbleText = this.add
       .text(0, 0, 'У коридорі темно від диму! Швидше до виходу!', {
-        fontFamily: 'Inter, Segoe UI, sans-serif',
+        fontFamily: FONT_BODY,
         fontSize: '11px',
-        color: '#efece6',
+        color: color('ink'),
         align: 'center',
         wordWrap: { width: 215 },
       })
@@ -231,8 +243,8 @@ export class CorridorScene extends Phaser.Scene {
     const h = this.bubbleText.height + padY * 2;
 
     this.bubbleBg.clear();
-    this.bubbleBg.fillStyle(highlight ? 0x1c3326 : 0x181e1b, 0.96);
-    this.bubbleBg.lineStyle(1, highlight ? 0x468f66 : 0x3e4e47, 1);
+    this.bubbleBg.fillStyle(highlight ? colorNum('lime') : colorNum('paper'), 1);
+    this.bubbleBg.lineStyle(1.5, colorNum('ink'), 1);
     this.bubbleBg.fillRoundedRect(-w / 2, -h / 2, w, h, 4);
     this.bubbleBg.strokeRoundedRect(-w / 2, -h / 2, w, h, 4);
     this.bubbleBg.fillTriangle(-5, h / 2, 5, h / 2, 0, h / 2 + 5);

@@ -5,3 +5,4 @@ export * from './grid';
 export * from './step';
 export * from './baseline';
 export * from './planning';
+export * from './suppression';

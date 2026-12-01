@@ -30,7 +30,8 @@ export function simulationStep(
   rng: () => number,
   config: SimulationConfig = DEFAULT_SIMULATION_CONFIG
 ): void {
-  const { width, height, size, state, terrain, density, elevation, burnTicks, watchTowers } = grid;
+  const { width, height, size, state, terrain, density, elevation, burnTicks, watchTowers, wetTicks } =
+    grid;
 
   // Next state buffer to ensure pure synchronous CA transitions
   const nextState = new Uint8Array(state);
@@ -65,6 +66,11 @@ export function simulationStep(
 
       // Only unburned cells can catch fire
       if (state[idx] !== CellState.UNBURNED) {
+        continue;
+      }
+
+      // Залита водою клітинка не займається, поки не висохне
+      if (wetTicks[idx] > 0) {
         continue;
       }
 
@@ -149,6 +155,11 @@ export function simulationStep(
         }
       }
     }
+  }
+
+  // Вода поступово висихає: мінус один «мокрий» хід
+  for (let i = 0; i < size; i++) {
+    if (wetTicks[i] > 0) wetTicks[i]--;
   }
 
   // Synchronously update the grid state

@@ -7,7 +7,9 @@ import {
   ensureWalkTextures,
   createHeroRig,
   updateHeroRig,
+  killOnTouch,
 } from './walkTypes';
+import { color, colorNum, FONT_BODY, FONT_MONO } from '../theme';
 
 const OUTDOOR_BASE_MAP: number[][] = [
   [1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 0, 0, 3, 3, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1],
@@ -65,7 +67,8 @@ export class OutdoorScene extends Phaser.Scene {
 
   create(): void {
     ensureWalkTextures(this, this.TILE);
-    this.cameras.main.fadeIn(250, 18, 22, 20);
+    const fade = colorNum('paper-2');
+    this.cameras.main.fadeIn(250, (fade >> 16) & 255, (fade >> 8) & 255, fade & 255);
 
     const spot = ROUTE_SPOTS[this.opts.stepIndex] || ROUTE_SPOTS[2];
     this.currentMap = this.buildMapForStep(this.opts.stepIndex, spot);
@@ -78,6 +81,7 @@ export class OutdoorScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, worldW, worldH);
 
     const walls = this.physics.add.staticGroup();
+    const fireZones = this.physics.add.staticGroup(); // клітинки, які вбивають
     const fireSprites: Phaser.GameObjects.Sprite[] = [];
     const waterSprites: Phaser.GameObjects.Image[] = [];
 
@@ -123,9 +127,10 @@ export class OutdoorScene extends Phaser.Scene {
           // Сам фермерський будинок (3х2) та клуня (2х2) розміщуються нижче як ЦІЛЬНІ споруди!
         } else if (tileId === 6) {
           this.add.image(cx, cy - 4, 'fire-0').setDepth(cy + 2);
-          const col = this.add.rectangle(cx, cy, this.TILE * 0.8, this.TILE * 0.8);
-          this.physics.add.existing(col, true);
-          walls.add(col);
+          // Зона трохи менша за клітинку, щоб смерть не наставала від «подряпини»
+          const zone = this.add.rectangle(cx, cy, this.TILE * 0.6, this.TILE * 0.6);
+          this.physics.add.existing(zone, true);
+          fireZones.add(zone);
         }
       });
     });
@@ -205,8 +210,8 @@ export class OutdoorScene extends Phaser.Scene {
     );
 
     const pulseRing = this.add
-      .circle(this.stationPos.x, this.stationPos.y, 20, 0x3b7a57, 0.25)
-      .setStrokeStyle(2, 0x6ec293, 0.95)
+      .circle(this.stationPos.x, this.stationPos.y, 20, colorNum('lime'), 0.45)
+      .setStrokeStyle(2, colorNum('ink'), 0.95)
       .setDepth(5)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => {
@@ -223,8 +228,8 @@ export class OutdoorScene extends Phaser.Scene {
     });
 
     this.add
-      .rectangle(this.stationPos.x, this.stationPos.y - 30, 92, 20, 0x181e1b, 0.95)
-      .setStrokeStyle(1, 0x3b7a57)
+      .rectangle(this.stationPos.x, this.stationPos.y - 30, 92, 20, colorNum('paper'), 1)
+      .setStrokeStyle(1.5, colorNum('ink'))
       .setDepth(950)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => {
@@ -233,9 +238,9 @@ export class OutdoorScene extends Phaser.Scene {
 
     this.add
       .text(this.stationPos.x, this.stationPos.y - 30, 'ТОЧКА ОГЛЯДУ', {
-        fontFamily: 'monospace',
+        fontFamily: FONT_MONO,
         fontSize: '10px',
-        color: '#d6ece0',
+        color: color('ink'),
         fontStyle: 'bold',
       })
       .setOrigin(0.5)
@@ -246,28 +251,28 @@ export class OutdoorScene extends Phaser.Scene {
       const hillCenterX = 7.5 * this.TILE;
       const hillCenterY = 2.5 * this.TILE;
       this.add
-        .rectangle(hillCenterX, hillCenterY - 14, 184, 22, 0x181e1b, 0.95)
-        .setStrokeStyle(1.5, 0xe2b86b)
+        .rectangle(hillCenterX, hillCenterY - 14, 184, 22, colorNum('paper'), 1)
+        .setStrokeStyle(1.5, colorNum('ink'))
         .setDepth(920);
       this.add
         .text(hillCenterX, hillCenterY - 14, '⛰️ КРУТИЙ ПАГОРБ (+45м)', {
-          fontFamily: 'monospace',
+          fontFamily: FONT_MONO,
           fontSize: '11px',
-          color: '#f0c978',
+          color: color('ink'),
           fontStyle: 'bold',
         })
         .setOrigin(0.5)
         .setDepth(921);
 
       this.add
-        .rectangle(hillCenterX, 7 * this.TILE, 210, 20, 0x181e1b, 0.95)
-        .setStrokeStyle(1, 0xff5252)
+        .rectangle(hillCenterX, 7 * this.TILE, 210, 20, colorNum('paper'), 1)
+        .setStrokeStyle(1.5, colorNum('fire'))
         .setDepth(920);
       this.add
         .text(hillCenterX, 7 * this.TILE, '🔥 ВОГОНЬ БІЖИТЬ ВГОРУ ПО СХИЛУ', {
-          fontFamily: 'monospace',
+          fontFamily: FONT_MONO,
           fontSize: '10px',
-          color: '#ff8a80',
+          color: color('fire'),
           fontStyle: 'bold',
         })
         .setOrigin(0.5)
@@ -277,14 +282,14 @@ export class OutdoorScene extends Phaser.Scene {
       const plowX = 14.5 * this.TILE;
       const plowY = 11.5 * this.TILE;
       this.add
-        .rectangle(plowX, plowY, 154, 20, 0x181e1b, 0.95)
-        .setStrokeStyle(1, 0xa1887f)
+        .rectangle(plowX, plowY, 154, 20, colorNum('paper'), 1)
+        .setStrokeStyle(1.5, colorNum('ink'))
         .setDepth(920);
       this.add
         .text(plowX, plowY, '🚜 ГОЛА ОРАНКА (НЕ ГОРИТЬ)', {
-          fontFamily: 'monospace',
+          fontFamily: FONT_MONO,
           fontSize: '9px',
-          color: '#d7ccc8',
+          color: color('ink'),
           fontStyle: 'bold',
         })
         .setOrigin(0.5)
@@ -293,14 +298,14 @@ export class OutdoorScene extends Phaser.Scene {
       const bushX = 21 * this.TILE;
       const bushY = 11.5 * this.TILE;
       this.add
-        .rectangle(bushX, bushY, 140, 20, 0x181e1b, 0.95)
-        .setStrokeStyle(1, 0x4caf50)
+        .rectangle(bushX, bushY, 140, 20, colorNum('paper'), 1)
+        .setStrokeStyle(1.5, colorNum('ink'))
         .setDepth(920);
       this.add
         .text(bushX, bushY, '🌿 ГУСТІ ЗЕЛЕНІ КУЩІ', {
-          fontFamily: 'monospace',
+          fontFamily: FONT_MONO,
           fontSize: '9px',
-          color: '#a5d6a7',
+          color: color('ink'),
           fontStyle: 'bold',
         })
         .setOrigin(0.5)
@@ -308,8 +313,8 @@ export class OutdoorScene extends Phaser.Scene {
     }
 
     this.targetMarker = this.add
-      .circle(0, 0, 9, 0x6ec293, 0.2)
-      .setStrokeStyle(1.5, 0x9ed4b5)
+      .circle(0, 0, 9, colorNum('lime'), 0.5)
+      .setStrokeStyle(1.5, colorNum('ink'))
       .setVisible(false)
       .setDepth(6);
 
@@ -323,15 +328,24 @@ export class OutdoorScene extends Phaser.Scene {
       this.targetMarker.setVisible(false);
     });
 
+    killOnTouch(
+      this,
+      this.hero,
+      fireZones,
+      this.opts,
+      'Ти підійшов впритул до кромки пожежі. Жар від полум’я обпікає ще до того, як вогонь тебе торкнеться, а дим забирає орієнтацію. Тримайся від вогню якомога далі й обходь його збоку.'
+    );
+
     this.compassArrow = this.add
-      .triangle(startX, startY, 0, -8, 6, 6, -6, 6, 0xe2b86b, 0.9)
+      .triangle(startX, startY, 0, -8, 6, 6, -6, 6, colorNum('lime'), 1)
+      .setStrokeStyle(1.5, colorNum('ink'))
       .setDepth(960);
 
     this.createSpeechBubble(spot.thoughtBubble);
 
     this.cameras.main.setBounds(0, 0, worldW, worldH);
     this.cameras.main.startFollow(this.hero.container, true, 0.12, 0.12);
-    this.cameras.main.setBackgroundColor('#121614');
+    this.cameras.main.setBackgroundColor(color('paper-2'));
 
     this.createWindHud();
     this.createMinimapHud(spot);
@@ -358,17 +372,17 @@ export class OutdoorScene extends Phaser.Scene {
     const y = 12;
 
     this.add
-      .rectangle(x, y, 160, 42, 0x181e1b, 0.94)
+      .rectangle(x, y, 160, 42, colorNum('paper'), 1)
       .setOrigin(0, 0)
-      .setStrokeStyle(1, 0x3e4e47)
+      .setStrokeStyle(1.5, colorNum('ink'))
       .setScrollFactor(0)
       .setDepth(1100);
 
     this.add
       .text(x + 10, y + 7, 'ВІТЕР: ЗХ → СХ', {
-        fontFamily: 'monospace',
+        fontFamily: FONT_MONO,
         fontSize: '10px',
-        color: '#e2b86b',
+        color: color('ink'),
         fontStyle: 'bold',
       })
       .setScrollFactor(0)
@@ -376,9 +390,9 @@ export class OutdoorScene extends Phaser.Scene {
 
     this.add
       .text(x + 10, y + 22, '7.5 м/с · Вогонь іде на схід', {
-        fontFamily: 'Inter, Segoe UI, sans-serif',
+        fontFamily: FONT_BODY,
         fontSize: '10px',
-        color: '#939e98',
+        color: color('ink-soft'),
       })
       .setScrollFactor(0)
       .setDepth(1101);
@@ -397,17 +411,17 @@ export class OutdoorScene extends Phaser.Scene {
     this.mmOriginY = boxY + pad + 14;
 
     this.add
-      .rectangle(boxX, boxY, mmW + pad * 2, mmH + pad * 2 + 14, 0x181e1b, 0.94)
+      .rectangle(boxX, boxY, mmW + pad * 2, mmH + pad * 2 + 14, colorNum('paper'), 1)
       .setOrigin(0, 0)
-      .setStrokeStyle(1, 0x3e4e47)
+      .setStrokeStyle(1.5, colorNum('ink'))
       .setScrollFactor(0)
       .setDepth(1100);
 
     this.add
       .text(this.mmOriginX, boxY + 4, 'КАРТА ЛОКАЦІЇ', {
-        fontFamily: 'monospace',
+        fontFamily: FONT_MONO,
         fontSize: '9px',
-        color: '#939e98',
+        color: color('ink-soft'),
         fontStyle: 'bold',
       })
       .setScrollFactor(0)
@@ -448,7 +462,7 @@ export class OutdoorScene extends Phaser.Scene {
         this.mmOriginX + (spot.station.x + 0.5) * this.MM_SCALE,
         this.mmOriginY + (spot.station.y + 0.5) * this.MM_SCALE,
         3.5,
-        0x6ec293
+        colorNum('lime')
       )
       .setScrollFactor(0)
       .setDepth(1102);
@@ -462,8 +476,8 @@ export class OutdoorScene extends Phaser.Scene {
     });
 
     this.minimapPlayerDot = this.add
-      .circle(this.mmOriginX, this.mmOriginY, 3.2, 0xf5efe6)
-      .setStrokeStyle(1, 0x121614)
+      .circle(this.mmOriginX, this.mmOriginY, 3.2, colorNum('paper'))
+      .setStrokeStyle(1.5, colorNum('ink'))
       .setScrollFactor(0)
       .setDepth(1103);
   }
@@ -542,9 +556,9 @@ export class OutdoorScene extends Phaser.Scene {
     this.bubbleBg = this.add.graphics();
     this.bubbleText = this.add
       .text(0, 0, initialText, {
-        fontFamily: 'Inter, Segoe UI, sans-serif',
+        fontFamily: FONT_BODY,
         fontSize: '11px',
-        color: '#efece6',
+        color: color('ink'),
         align: 'center',
         wordWrap: { width: 215 },
       })
@@ -564,8 +578,8 @@ export class OutdoorScene extends Phaser.Scene {
     const h = this.bubbleText.height + padY * 2;
 
     this.bubbleBg.clear();
-    this.bubbleBg.fillStyle(highlight ? 0x1c3326 : 0x181e1b, 0.96);
-    this.bubbleBg.lineStyle(1, highlight ? 0x468f66 : 0x3e4e47, 1);
+    this.bubbleBg.fillStyle(highlight ? colorNum('lime') : colorNum('paper'), 1);
+    this.bubbleBg.lineStyle(1.5, colorNum('ink'), 1);
     this.bubbleBg.fillRoundedRect(-w / 2, -h / 2, w, h, 4);
     this.bubbleBg.strokeRoundedRect(-w / 2, -h / 2, w, h, 4);
     this.bubbleBg.fillTriangle(-5, h / 2, 5, h / 2, 0, h / 2 + 5);

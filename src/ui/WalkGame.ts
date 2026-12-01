@@ -3,6 +3,7 @@ import { WalkOptions } from './walk/walkTypes';
 import { HouseScene } from './walk/HouseScene';
 import { CorridorScene } from './walk/CorridorScene';
 import { OutdoorScene } from './walk/OutdoorScene';
+import { color } from './theme';
 
 export type { WalkOptions };
 
@@ -34,7 +35,7 @@ export class WalkGame {
         width: maxW,
         height: maxH,
         pixelArt: true,
-        backgroundColor: '#121614',
+        backgroundColor: color('paper-2'),
         physics: {
           default: 'arcade',
           arcade: { debug: false },

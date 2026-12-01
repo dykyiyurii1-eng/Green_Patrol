@@ -6,6 +6,7 @@ import {
   createHeroRig,
   updateHeroRig,
 } from './walkTypes';
+import { color, colorNum, FONT_BODY, FONT_MONO } from '../theme';
 
 const HOUSE_MAP: number[][] = [
   [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
@@ -57,7 +58,7 @@ export class HouseScene extends Phaser.Scene {
     const offsetX = Math.floor((viewW - worldW) / 2);
     const offsetY = Math.floor((viewH - worldH) / 2);
 
-    this.cameras.main.setBackgroundColor('#121614');
+    this.cameras.main.setBackgroundColor(color('paper-2'));
     const walls = this.physics.add.staticGroup();
 
     HOUSE_MAP.forEach((row, y) => {
@@ -86,15 +87,15 @@ export class HouseScene extends Phaser.Scene {
           this.doorPos = new Phaser.Math.Vector2(cx, cy - 8);
 
           this.add
-            .rectangle(cx, cy + 28, 124, 20, 0x1c3326, 0.96)
-            .setStrokeStyle(1, 0x3b7a57)
+            .rectangle(cx, cy + 28, 124, 20, colorNum('paper'), 1)
+            .setStrokeStyle(1.5, colorNum('ink'))
             .setDepth(900);
 
           this.add
             .text(cx, cy + 28, 'ДВЕРІ В КОРИДОР', {
-              fontFamily: 'monospace',
+              fontFamily: FONT_MONO,
               fontSize: '10px',
-              color: '#939e98',
+              color: color('ink-soft'),
             })
             .setOrigin(0.5)
             .setDepth(901);
@@ -139,8 +140,8 @@ export class HouseScene extends Phaser.Scene {
 
     // Пульсуючий маркер цілі біля вікна
     const winPulse = this.add
-      .circle(winWorldX, winWorldY, 18, 0xe2b86b, 0.25)
-      .setStrokeStyle(2, 0xf0c978, 0.95)
+      .circle(winWorldX, winWorldY, 18, colorNum('lime'), 0.45)
+      .setStrokeStyle(2, colorNum('ink'), 0.95)
       .setDepth(6)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => {
@@ -158,8 +159,8 @@ export class HouseScene extends Phaser.Scene {
     });
 
     this.add
-      .rectangle(winWorldX + 46, winWorldY, 80, 20, 0x181e1b, 0.95)
-      .setStrokeStyle(1, 0xe2b86b)
+      .rectangle(winWorldX + 46, winWorldY, 80, 20, colorNum('paper'), 1)
+      .setStrokeStyle(1.5, colorNum('ink'))
       .setDepth(950)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => {
@@ -169,9 +170,9 @@ export class HouseScene extends Phaser.Scene {
 
     this.add
       .text(winWorldX + 46, winWorldY, 'ВІКНО [E]', {
-        fontFamily: 'monospace',
+        fontFamily: FONT_MONO,
         fontSize: '10px',
-        color: '#f0c978',
+        color: color('ink'),
         fontStyle: 'bold',
       })
       .setOrigin(0.5)
@@ -179,16 +180,16 @@ export class HouseScene extends Phaser.Scene {
 
     this.add
       .text(viewW / 2, Math.max(14, offsetY - 14), 'ХАТА ФЕРМЕРА · СПАЛЬНЯ', {
-        fontFamily: 'monospace',
+        fontFamily: FONT_MONO,
         fontSize: '11px',
-        color: '#939e98',
+        color: color('ink-soft'),
       })
       .setOrigin(0.5)
       .setDepth(900);
 
     this.targetMarker = this.add
-      .circle(0, 0, 8, 0x6ec293, 0.25)
-      .setStrokeStyle(1.5, 0x9ed4b5)
+      .circle(0, 0, 8, colorNum('lime'), 0.5)
+      .setStrokeStyle(1.5, colorNum('ink'))
       .setVisible(false)
       .setDepth(10);
 
@@ -206,9 +207,9 @@ export class HouseScene extends Phaser.Scene {
     this.bubbleBg = this.add.graphics();
     this.bubbleText = this.add
       .text(0, 0, 'Чим це смердить?! Підійду до вікна подивитися.', {
-        fontFamily: 'Inter, Segoe UI, sans-serif',
+        fontFamily: FONT_BODY,
         fontSize: '11px',
-        color: '#efece6',
+        color: color('ink'),
         align: 'center',
         wordWrap: { width: 205 },
       })
@@ -244,8 +245,8 @@ export class HouseScene extends Phaser.Scene {
     const h = this.bubbleText.height + padY * 2;
 
     this.bubbleBg.clear();
-    this.bubbleBg.fillStyle(highlight ? 0x1c3326 : 0x181e1b, 0.96);
-    this.bubbleBg.lineStyle(1, highlight ? 0x468f66 : 0x3e4e47, 1);
+    this.bubbleBg.fillStyle(highlight ? colorNum('lime') : colorNum('paper'), 1);
+    this.bubbleBg.lineStyle(1.5, colorNum('ink'), 1);
     this.bubbleBg.fillRoundedRect(-w / 2, -h / 2, w, h, 4);
     this.bubbleBg.strokeRoundedRect(-w / 2, -h / 2, w, h, 4);
     this.bubbleBg.fillTriangle(-5, h / 2, 5, h / 2, 0, h / 2 + 5);

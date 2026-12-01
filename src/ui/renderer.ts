@@ -1,4 +1,5 @@
 import { SimulationGrid, CellState, TerrainType } from '../simulation';
+import { color, alpha } from './theme';
 
 // ---------------------------------------------------------------------------
 // Ізометричний рендер «Зеленого патруля».
@@ -14,7 +15,6 @@ const TH = 32; // висота ромба
 const THICK = 9; // товщина «шматка землі» під клітинкою
 const ELEV = 0.45; // скільки світових одиниць на 1 м висоти
 
-const BG = '#0e2217';
 const SIDE_L = '#6b4a2f';
 const SIDE_R = '#533823';
 
@@ -57,6 +57,9 @@ export class CanvasRenderer {
 
   /** Клітинка під курсором (для підсвітки при розміщенні інструментів). */
   hoverCell: { x: number; y: number } | null = null;
+
+  /** Іде дощ: малювати косі краплі поверх карти (історичні рівні). */
+  raining = false;
 
   private animTick = 0;
 
@@ -381,7 +384,7 @@ export class CanvasRenderer {
     this.animTick++;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = BG;
+    ctx.fillStyle = color('paper-2');
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     ctx.setTransform(d * z, 0, 0, d * z, d * this.offX, d * this.offY);
 
@@ -418,6 +421,13 @@ export class CanvasRenderer {
 
         this.drawCell(ctx, x, y, cx, cy, lift, t, burning, burned, lod);
 
+        // Шари історичних рівнів: радіаційні зони й мокра після гасіння земля
+        const topY = cy + TH / 2 - lift;
+        if (grid.hazard[idx]) this.drawHazard(ctx, cx, topY);
+        if (grid.wetTicks[idx] > 0 && !burning && !burned) {
+          this.drawWet(ctx, cx, topY, grid.wetTicks[idx]);
+        }
+
         if (burning) {
           const sx = cx;
           const sy = cy + TH / 2 - lift;
@@ -434,7 +444,7 @@ export class CanvasRenderer {
 
     // Зони небезпеки навколо вогню (етап підготовки)
     if (showDangerZones) {
-      ctx.fillStyle = 'rgba(239, 83, 80, 0.16)';
+      ctx.fillStyle = alpha('fire', 0.16);
       for (const f of fires) {
         const r = 2.5;
         ctx.beginPath();
@@ -466,9 +476,9 @@ export class CanvasRenderer {
         0,
         Math.PI * 2
       );
-      ctx.fillStyle = 'rgba(0, 188, 212, 0.15)';
+      ctx.fillStyle = alpha('lime', 0.2);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(0, 229, 255, 0.75)';
+      ctx.strokeStyle = color('lime-deep');
       ctx.lineWidth = 1.5 / z;
       ctx.setLineDash([6, 6]);
       ctx.stroke();
@@ -489,12 +499,52 @@ export class CanvasRenderer {
       ctx.lineTo(hx, hy + TH);
       ctx.lineTo(hx - TW / 2, hy + TH / 2);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(255, 235, 59, 0.22)';
+      ctx.fillStyle = alpha('lime', 0.4);
       ctx.fill();
-      ctx.strokeStyle = '#ffeb3b';
+      ctx.strokeStyle = color('ink');
       ctx.lineWidth = 2 / z;
       ctx.stroke();
     }
+
+    // Дощ — останнім: він малюється в екранних координатах
+    if (this.raining) this.drawRain(ctx);
+  }
+
+  /** Радіаційна зона: жовта заливка + штрихування. */
+  private drawHazard(ctx: CanvasRenderingContext2D, bx: number, by: number): void {
+    ctx.fillStyle = alpha('ochre', 0.38);
+    this.diamond(ctx, bx, by, 1);
+    ctx.fill();
+    ctx.strokeStyle = alpha('ochre', 0.95);
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(bx - TW / 4, by - TH / 4);
+    ctx.lineTo(bx + TW / 4, by + TH / 4);
+    ctx.moveTo(bx - TW / 2 + 6, by);
+    ctx.lineTo(bx, by + TH / 2 - 3);
+    ctx.stroke();
+  }
+
+  /** Мокра після гасіння земля: синювата пляма, що блідне, поки висихає. */
+  private drawWet(ctx: CanvasRenderingContext2D, bx: number, by: number, wet: number): void {
+    ctx.fillStyle = `rgba(30, 155, 224, ${(0.12 + Math.min(wet, 12) * 0.025).toFixed(3)})`;
+    this.diamond(ctx, bx, by, 0.92);
+    ctx.fill();
+  }
+
+  /** Дощ: косі краплі в екранних координатах. */
+  private drawRain(ctx: CanvasRenderingContext2D): void {
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.strokeStyle = 'rgba(60, 100, 150, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i < 110; i++) {
+      const x = (rnd(i, 7, 3) * this.cssW + this.animTick * 2) % this.cssW;
+      const y = (rnd(i, 9, 5) * this.cssH + this.animTick * 9) % this.cssH;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 3, y + 11);
+    }
+    ctx.stroke();
   }
 
   private liftAt(grid: SimulationGrid, x: number, y: number): number {
@@ -929,9 +979,9 @@ export class CanvasRenderer {
     ctx.fillStyle = '#6d4c41';
     ctx.fillRect(sx - 9, sy - 35, 18, 5);
 
-    ctx.fillStyle = '#00acc1';
+    ctx.fillStyle = color('lime');
     ctx.fillRect(sx - 6, sy - 48, 12, 13);
-    ctx.fillStyle = '#4dd0e1';
+    ctx.fillStyle = color('lime-press');
     ctx.beginPath();
     ctx.ellipse(sx, sy - 48, 6, 2.5, 0, 0, Math.PI * 2);
     ctx.fill();

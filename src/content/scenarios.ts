@@ -5,6 +5,8 @@ import {
   EnvironmentState,
   PlanningBudgetConfig,
 } from '../simulation';
+import type { LevelConfig } from './levels/types';
+import { LEVEL_1, LEVEL_1_HARD } from './levels/level1';
 
 export interface ScenarioDefinition {
   id: string;
@@ -14,6 +16,8 @@ export interface ScenarioDefinition {
   seed: number;
   budget: PlanningBudgetConfig;
   init: (grid: SimulationGrid) => void;
+  /** Є лише в історичних рівнях: засоби гасіння, дощ, вікно з фактами */
+  level?: LevelConfig;
 }
 
 export const SCENARIOS: ScenarioDefinition[] = [
@@ -233,4 +237,7 @@ export const SCENARIOS: ScenarioDefinition[] = [
       grid.state[grid.getIndex(16, 25)] = CellState.BURNING;
     },
   },
+  // Історичні рівні (файли в src/content/levels/)
+  LEVEL_1,
+  LEVEL_1_HARD,
 ];

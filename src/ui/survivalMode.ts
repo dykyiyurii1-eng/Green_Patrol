@@ -1,4 +1,9 @@
-import { SURVIVAL_SCENARIO, SurvivalScenario, StoryStep } from '../content/survivalStory';
+import {
+  SURVIVAL_SCENARIO,
+  SurvivalScenario,
+  StoryStep,
+  StoryChoice,
+} from '../content/survivalStory';
 import { WalkGame } from './WalkGame';
 import { getStepPOVHtml } from './survivalPOV';
 
@@ -11,6 +16,8 @@ export class SurvivalMode {
   private phase: Phase = 'intro';
   private onReturnToSim?: () => void;
   private walkGame: WalkGame | null = null;
+  /** Варіанти в тому порядку, в якому їх бачить гравець: [кнопка A, кнопка B] */
+  private shownChoices: StoryChoice[] = [];
 
   constructor(container: HTMLElement, onReturnToSim?: () => void) {
     this.container = container;
@@ -57,8 +64,7 @@ export class SurvivalMode {
   private makeChoice(choiceKey: 'A' | 'B'): void {
     if (this.phase !== 'step') return;
 
-    const step = this.scenario.steps[this.currentStepIndex];
-    const choice = step.choices.find((c) => c.key === choiceKey);
+    const choice = this.shownChoices[choiceKey === 'A' ? 0 : 1];
     if (!choice) return;
 
     if (choice.isCorrect) {
@@ -184,6 +190,10 @@ export class SurvivalMode {
           this.phase = 'step';
           this.render();
         },
+        onDeath: (reason) => {
+          this.phase = 'fail';
+          this.renderFail(reason, 'walk'); // «Спробувати знову» поверне на карту
+        },
       });
     }
   }
@@ -297,8 +307,11 @@ export class SurvivalMode {
       <div class="survival-badge location-badge">${step.location}</div>
     `;
 
-    const choiceA = step.choices[0];
-    const choiceB = step.choices[1];
+    // У даних правильна відповідь завжди друга (B). Перемішуємо, щоб її
+    // не можна було вгадати за місцем — треба знати правило.
+    const [first, second] = step.choices;
+    this.shownChoices = Math.random() < 0.5 ? [first, second] : [second, first];
+    const [choiceA, choiceB] = this.shownChoices;
 
     // Контейнер з видом від першої особи (POV) та центральним діалоговим вікном
     const povContainer = document.createElement('div');
@@ -359,7 +372,7 @@ export class SurvivalMode {
     this.container.appendChild(stepWrapper);
   }
 
-  private renderFail(reason: string): void {
+  private renderFail(reason: string, retryPhase: Phase = 'step'): void {
     this.walkGame?.destroy();
     this.walkGame = null;
     this.container.innerHTML = '';
@@ -381,7 +394,7 @@ export class SurvivalMode {
     `;
 
     failCard.querySelector('#retry-step-btn')?.addEventListener('click', () => {
-      this.phase = 'step';
+      this.phase = retryPhase;
       this.render();
     });
 

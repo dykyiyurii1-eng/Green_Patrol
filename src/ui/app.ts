@@ -12,10 +12,20 @@ import {
 import { SCENARIOS, ScenarioDefinition } from '../content/scenarios';
 import { CanvasRenderer } from './renderer';
 import { SurvivalMode } from './survivalMode';
+import { color } from './theme';
+import { LevelSession } from './levelSession';
+import { showLevelIntro, showLevelResult, showLevelToast } from './levelModal';
 
 export type GameMode = 'planning' | 'sandbox' | 'survival';
 export type PlanningPhase = 'prepare' | 'fire' | 'results';
-export type ToolType = 'firebreak' | 'watchtower' | 'ignite' | 'forest' | 'water';
+export type ToolType =
+  | 'firebreak'
+  | 'watchtower'
+  | 'ignite'
+  | 'forest'
+  | 'water'
+  | 'waterdrop' // історичний рівень: скид води з літака
+  | 'crew'; // історичний рівень: наземна бригада
 
 export class App {
   private canvas: HTMLCanvasElement;
@@ -112,6 +122,12 @@ export class App {
   private resultBudgetEl!: HTMLElement;
   private resultFeedbackEl!: HTMLElement;
   private retryBtn!: HTMLButtonElement;
+
+  // Історичний рівень (null, якщо обрано звичайний сценарій)
+  private level: LevelSession | null = null;
+  private toolWaterdropBtn!: HTMLButtonElement;
+  private toolCrewBtn!: HTMLButtonElement;
+  private villageLabelDefault = '';
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -247,6 +263,53 @@ export class App {
     this.resultBudgetEl = document.getElementById('result-budget-val') as HTMLElement;
     this.resultFeedbackEl = document.getElementById('result-feedback-text') as HTMLElement;
     this.retryBtn = document.getElementById('retry-btn') as HTMLButtonElement;
+
+    this.initLevelUI();
+  }
+
+  /**
+   * Розмітка для історичних рівнів створюється тут, щоб не чіпати index.html:
+   * 1) пункти «Рівень 1…» у списку сценаріїв;
+   * 2) кнопки «Авіація» і «Бригада» поруч зі «Смугою».
+   */
+  private initLevelUI(): void {
+    const levels = SCENARIOS.filter((s) => s.level);
+    if (levels.length > 0) {
+      const group = document.createElement('optgroup');
+      group.label = 'Історичні рівні';
+      for (const s of levels) group.appendChild(new Option(s.level!.menuLabel, s.id));
+      this.scenarioSelect.appendChild(group);
+    }
+
+    const makeTile = (name: string): HTMLButtonElement => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tool-tile hidden';
+      b.innerHTML = `<span class="tile-name">${name}</span><span class="tile-cost"></span>`;
+      this.toolFirebreakBtn.parentElement?.appendChild(b);
+      return b;
+    };
+    this.toolWaterdropBtn = makeTile('Авіація');
+    this.toolCrewBtn = makeTile('Бригада');
+    this.villageLabelDefault = this.statVillageEl.previousElementSibling?.textContent ?? '';
+  }
+
+  /** Рівень активний лише в режимі «Планування» (у пісочниці — звичайна карта). */
+  private get liveLevel(): LevelSession | null {
+    return this.currentMode === 'planning' ? this.level : null;
+  }
+
+  /** Показати/сховати кнопки, які потрібні тільки на історичному рівні. */
+  private applyLevelLayout(): void {
+    const on = this.level !== null;
+    this.toolWaterdropBtn.classList.toggle('hidden', !on);
+    this.toolCrewBtn.classList.toggle('hidden', !on);
+    this.toolWatchtowerBtn.classList.toggle('hidden', on);
+    if (on && this.activeTool === 'watchtower') this.activeTool = 'firebreak';
+
+    // У верхній панелі: «Селище» -> «Об'єкти» (на рівні рахуємо об'єкти ЧАЕС)
+    const label = this.statVillageEl.previousElementSibling;
+    if (label) label.textContent = on ? "Об'єкти" : this.villageLabelDefault;
   }
 
   private playCinematicIntro(): void {
@@ -332,6 +395,10 @@ export class App {
       }
     });
     this.resetPlanBtn.addEventListener('click', () => {
+      if (this.liveLevel) {
+        this.resetPlanningToScenario(); // на рівні «Скинути» = почати спочатку
+        return;
+      }
       if (this.planningPhase === 'prepare') {
         this.planningManager.reset(this.cleanGrid);
         this.planningErrorEl.classList.add('hidden');
@@ -345,6 +412,8 @@ export class App {
     this.toolSandboxFirebreakBtn.addEventListener('click', () => this.setActiveTool('firebreak'));
     this.toolForestBtn.addEventListener('click', () => this.setActiveTool('forest'));
     this.toolWaterBtn.addEventListener('click', () => this.setActiveTool('water'));
+    this.toolWaterdropBtn.addEventListener('click', () => this.setActiveTool('waterdrop'));
+    this.toolCrewBtn.addEventListener('click', () => this.setActiveTool('crew'));
 
     this.windSpeedSlider.addEventListener('input', (e) => {
       const v = parseFloat((e.target as HTMLInputElement).value);
@@ -385,7 +454,7 @@ export class App {
     this.canvas.addEventListener('mousedown', (e) => {
       if (e.button !== 0 || this.renderer.isPanGesture) return;
       this.isMouseDown = true;
-      this.handleCanvasInteraction(e);
+      this.handleCanvasInteraction(e, false);
     });
 
     window.addEventListener('mouseup', () => {
@@ -395,7 +464,7 @@ export class App {
 
     this.canvas.addEventListener('mousemove', (e) => {
       if (this.isMouseDown) {
-        this.handleCanvasInteraction(e);
+        this.handleCanvasInteraction(e, true);
       }
     });
 
@@ -404,14 +473,14 @@ export class App {
       e.preventDefault();
       this.isMouseDown = true;
       if (e.touches[0]) {
-        this.handleTouchInteraction(e.touches[0]);
+        this.handleTouchInteraction(e.touches[0], false);
       }
     });
 
     this.canvas.addEventListener('touchmove', (e) => {
       e.preventDefault();
       if (this.isMouseDown && e.touches[0]) {
-        this.handleTouchInteraction(e.touches[0]);
+        this.handleTouchInteraction(e.touches[0], true);
       }
     });
 
@@ -421,15 +490,15 @@ export class App {
     });
   }
 
-  private handleTouchInteraction(touch: Touch): void {
-    this.applyToolAtClientCoords(touch.clientX, touch.clientY);
+  private handleTouchInteraction(touch: Touch, isDrag: boolean): void {
+    this.applyToolAtClientCoords(touch.clientX, touch.clientY, isDrag);
   }
 
-  private handleCanvasInteraction(e: MouseEvent): void {
-    this.applyToolAtClientCoords(e.clientX, e.clientY);
+  private handleCanvasInteraction(e: MouseEvent, isDrag: boolean): void {
+    this.applyToolAtClientCoords(e.clientX, e.clientY, isDrag);
   }
 
-  private applyToolAtClientCoords(clientX: number, clientY: number): void {
+  private applyToolAtClientCoords(clientX: number, clientY: number, isDrag = false): void {
     const cell = this.renderer.screenToCell(clientX, clientY);
     if (!cell) {
       return;
@@ -447,19 +516,30 @@ export class App {
     this.lastDrawnCell = { x: cellX, y: cellY };
 
     if (this.currentMode === 'planning') {
-      if (this.planningPhase !== 'prepare') {
+      // На історичному рівні гасимо наживо — інструменти працюють і під час пожежі
+      const liveFire = this.liveLevel !== null && this.planningPhase === 'fire';
+      if (this.planningPhase !== 'prepare' && !liveFire) {
         return;
       }
 
       let success = false;
+      let error = '';
       if (this.activeTool === 'firebreak') {
         success = this.planningManager.placeFirebreak(cellX, cellY);
+        error = this.planningManager.lastErrorMessage;
       } else if (this.activeTool === 'watchtower') {
         success = this.planningManager.placeWatchTower(cellX, cellY);
+        error = this.planningManager.lastErrorMessage;
+      } else if (this.liveLevel && (this.activeTool === 'waterdrop' || this.activeTool === 'crew')) {
+        // Літак і бригаду відправляють одним кліком, а не «малюванням»
+        if (isDrag) return;
+        const result = this.liveLevel.use(this.activeTool, this.grid, cellX, cellY);
+        success = result.ok;
+        error = result.message ?? '';
       }
 
-      if (!success && this.planningManager.lastErrorMessage) {
-        this.planningErrorEl.textContent = `⚠️ ${this.planningManager.lastErrorMessage}`;
+      if (!success && error) {
+        this.planningErrorEl.textContent = `⚠️ ${error}`;
         this.planningErrorEl.classList.remove('hidden');
       } else {
         this.planningErrorEl.classList.add('hidden');
@@ -550,6 +630,16 @@ export class App {
     this.toolSandboxFirebreakBtn.classList.toggle('active', this.activeTool === 'firebreak');
     this.toolForestBtn.classList.toggle('active', this.activeTool === 'forest');
     this.toolWaterBtn.classList.toggle('active', this.activeTool === 'water');
+
+    this.toolWaterdropBtn.classList.toggle('active', this.activeTool === 'waterdrop');
+    this.toolCrewBtn.classList.toggle('active', this.activeTool === 'crew');
+    if (this.level) {
+      const plane = this.toolWaterdropBtn;
+      plane.querySelector('.tile-name')!.textContent =
+        this.level.cooldown > 0 ? `Заправка ${this.level.cooldown}` : 'Авіація';
+      plane.querySelector('.tile-cost')!.textContent = String(this.level.sortiesLeft);
+      this.toolCrewBtn.querySelector('.tile-cost')!.textContent = String(this.level.crewsLeft);
+    }
   }
 
   private loadScenario(scenario: ScenarioDefinition): void {
@@ -558,6 +648,9 @@ export class App {
     this.env = { ...scenario.env };
 
     this.scenarioDescEl.textContent = scenario.description;
+
+    this.level = scenario.level ? new LevelSession(scenario.level) : null;
+    this.applyLevelLayout();
 
     this.cleanGrid = new SimulationGrid(30, 30);
     scenario.init(this.cleanGrid);
@@ -570,6 +663,8 @@ export class App {
 
     if (this.currentMode === 'planning') {
       this.resetPlanningToScenario();
+    } else if (this.level) {
+      this.switchMode('planning'); // рівні грають тільки в режимі «Планування»
     } else {
       this.resetSandbox();
     }
@@ -583,6 +678,12 @@ export class App {
     this.humidityVal.textContent = `${this.env.humidity}%`;
 
     this.updateUIState();
+
+    if (this.level) {
+      // Вікно «Що сталося насправді». «Пропустити» або «До гасіння» —
+      // і гра чекає на паузі, поки гравець не натисне «Старт».
+      showLevelIntro(this.level.cfg, () => this.updateUIState());
+    }
   }
 
   private computeBaseline(): void {
@@ -605,6 +706,17 @@ export class App {
     this.startFireBtn.classList.remove('hidden');
     this.planningErrorEl.classList.add('hidden');
     this.resultsModal.classList.add('hidden');
+    this.renderer.raining = false;
+
+    if (this.level) {
+      this.level.reset();
+      this.env = { ...this.currentScenario.env }; // дощ змінював вологість — повертаємо
+      // Пожежа вже йде: одразу фаза гасіння, але на паузі
+      this.planningPhase = 'fire';
+      this.simControlsPanel.classList.remove('hidden');
+      this.startFireBtn.classList.add('hidden');
+    }
+
     this.updateUIState();
   }
 
@@ -625,6 +737,7 @@ export class App {
 
   private resetSandbox(): void {
     this.isRunning = false;
+    this.renderer.raining = false;
     this.ticksElapsed = 0;
     this.rng = createMulberry32(this.seed);
     this.grid = this.cleanGrid.clone();
@@ -658,13 +771,20 @@ export class App {
       return;
     }
 
-    if (this.ticksElapsed >= this.maxSimulationTicks) {
+    const maxTicks = this.liveLevel ? this.liveLevel.cfg.maxTicks : this.maxSimulationTicks;
+    if (this.ticksElapsed >= maxTicks) {
       if (this.currentMode === 'planning' && this.planningPhase === 'fire') {
         this.finishPlanningPhase();
       }
       this.isRunning = false;
       this.updatePlayPauseButtons();
       return;
+    }
+
+    if (this.liveLevel) {
+      const event = this.liveLevel.beforeTick(this.ticksElapsed, this.env);
+      if (event) showLevelToast(event);
+      this.renderer.raining = this.liveLevel.rainStarted;
     }
 
     simulationStep(this.grid, this.env, this.rng);
@@ -674,6 +794,15 @@ export class App {
   private finishPlanningPhase(): void {
     this.planningPhase = 'results';
     this.isRunning = false;
+
+    if (this.liveLevel) {
+      const saved = this.grid.countUnburnedHouses();
+      const rows = this.liveLevel.resultRows(this.grid, saved, this.initialHousesCount);
+      showLevelResult(this.liveLevel.cfg, rows, saved, this.initialHousesCount, () =>
+        this.resetPlanningToScenario()
+      );
+      return;
+    }
 
     const unburnedForest = this.grid.countUnburnedForest();
     const savedPercent =
@@ -739,7 +868,7 @@ export class App {
       const pct = Math.min(100, (used / budget) * 100);
       this.budgetBarEl.style.width = `${pct}%`;
       this.budgetBarEl.style.backgroundColor =
-        pct > 85 ? '#e53935' : pct > 60 ? '#fdd835' : '#43a047';
+        pct > 85 ? color('fire') : pct > 60 ? color('ochre') : color('lime');
       this.budgetTextEl.textContent = `${used} / ${budget} балів (залишилось ${budget - used})`;
     }
 
@@ -762,7 +891,8 @@ export class App {
 
     const loop = (currentTime: number) => {
       if (this.isRunning) {
-        const interval = 160 / this.speedMultiplier;
+        const baseMs = this.liveLevel ? this.liveLevel.cfg.tickMs : 160;
+        const interval = baseMs / this.speedMultiplier;
         if (currentTime - lastTickTime >= interval) {
           this.performSimulationTick();
           this.updateUIState();
