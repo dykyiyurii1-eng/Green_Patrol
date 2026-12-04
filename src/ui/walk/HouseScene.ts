@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import {
   WalkOptions,
   HeroRig,
+  ROUTE_SPOTS,
   ensureWalkTextures,
   createHeroRig,
   updateHeroRig,
@@ -31,6 +32,7 @@ export class HouseScene extends Phaser.Scene {
   private doorPos!: Phaser.Math.Vector2;
   private windowPos!: Phaser.Math.Vector2;
   private isNearWindow = false;
+  private isNearDoor = false;
 
   private moveTarget: Phaser.Math.Vector2 | null = null;
   private targetMarker!: Phaser.GameObjects.Arc;
@@ -87,12 +89,20 @@ export class HouseScene extends Phaser.Scene {
           this.doorPos = new Phaser.Math.Vector2(cx, cy - 8);
 
           this.add
-            .rectangle(cx, cy + 28, 124, 20, colorNum('paper'), 1)
+            .rectangle(cx, cy + 28, 128, 20, colorNum('paper'), 1)
             .setStrokeStyle(1.5, colorNum('ink'))
-            .setDepth(900);
+            .setDepth(900)
+            .setInteractive({ useHandCursor: true })
+            .on('pointerdown', () => {
+              if (this.opts.canSwitchLocation && this.isNearDoor) {
+                this.opts.onSwitchLocation?.();
+              } else {
+                this.moveTarget = this.doorPos.clone();
+              }
+            });
 
           this.add
-            .text(cx, cy + 28, 'ДВЕРІ В КОРИДОР', {
+            .text(cx, cy + 28, 'ВИХІД У ДВІР [E]', {
               fontFamily: FONT_MONO,
               fontSize: '10px',
               color: color('ink-soft'),
@@ -118,68 +128,58 @@ export class HouseScene extends Phaser.Scene {
       });
     });
 
-    // Точка цілі — вікно на лівій стіні (де тягне димом)
-    const winTileX = 0;
-    const winTileY = 3.5;
-    const winWorldX = offsetX + winTileX * this.TILE + this.TILE * 1.5;
-    const winWorldY = offsetY + winTileY * this.TILE;
+    // Точка цілі в хаті відповідно до поточного кроку
+    const spot = ROUTE_SPOTS[this.opts.stepIndex];
+    const targetTileX = this.opts.isObjectiveInThisScene && spot ? spot.station.x : 2;
+    const targetTileY = this.opts.isObjectiveInThisScene && spot ? spot.station.y : 3;
+    const winWorldX = offsetX + targetTileX * this.TILE + this.TILE / 2;
+    const winWorldY = offsetY + targetTileY * this.TILE + this.TILE / 2;
     this.windowPos = new Phaser.Math.Vector2(winWorldX, winWorldY);
 
-    // Візуальне світіння диму і заграви за вікном
-    const windowGlow = this.add
-      .circle(winWorldX - 16, winWorldY, 26, 0xd96b27, 0.35)
-      .setDepth(4);
-    this.tweens.add({
-      targets: windowGlow,
-      alpha: { from: 0.2, to: 0.55 },
-      scale: { from: 0.9, to: 1.3 },
-      duration: 800,
-      yoyo: true,
-      repeat: -1,
-    });
+    if (this.opts.isObjectiveInThisScene) {
+      // Пульсуючий маркер цілі в хаті
+      const winPulse = this.add
+        .circle(winWorldX, winWorldY, 18, colorNum('lime'), 0.45)
+        .setStrokeStyle(2, colorNum('ink'), 0.95)
+        .setDepth(6)
+        .setInteractive({ useHandCursor: true })
+        .on('pointerdown', () => {
+          if (this.isNearWindow) this.opts.onInteract();
+          else this.moveTarget = this.windowPos.clone();
+        });
 
-    // Пульсуючий маркер цілі біля вікна
-    const winPulse = this.add
-      .circle(winWorldX, winWorldY, 18, colorNum('lime'), 0.45)
-      .setStrokeStyle(2, colorNum('ink'), 0.95)
-      .setDepth(6)
-      .setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => {
-        if (this.isNearWindow) this.opts.onInteract();
-        else this.moveTarget = this.windowPos.clone();
+      this.tweens.add({
+        targets: winPulse,
+        scale: { from: 0.85, to: 1.3 },
+        alpha: { from: 0.95, to: 0.2 },
+        duration: 900,
+        yoyo: true,
+        repeat: -1,
       });
 
-    this.tweens.add({
-      targets: winPulse,
-      scale: { from: 0.85, to: 1.3 },
-      alpha: { from: 0.95, to: 0.2 },
-      duration: 900,
-      yoyo: true,
-      repeat: -1,
-    });
+      this.add
+        .rectangle(winWorldX, winWorldY - 28, 96, 20, colorNum('paper'), 1)
+        .setStrokeStyle(1.5, colorNum('ink'))
+        .setDepth(950)
+        .setInteractive({ useHandCursor: true })
+        .on('pointerdown', () => {
+          if (this.isNearWindow) this.opts.onInteract();
+          else this.moveTarget = this.windowPos.clone();
+        });
+
+      this.add
+        .text(winWorldX, winWorldY - 28, 'ТОЧКА ДІЇ [E]', {
+          fontFamily: FONT_MONO,
+          fontSize: '10px',
+          color: color('ink'),
+          fontStyle: 'bold',
+        })
+        .setOrigin(0.5)
+        .setDepth(951);
+    }
 
     this.add
-      .rectangle(winWorldX + 46, winWorldY, 80, 20, colorNum('paper'), 1)
-      .setStrokeStyle(1.5, colorNum('ink'))
-      .setDepth(950)
-      .setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => {
-        if (this.isNearWindow) this.opts.onInteract();
-        else this.moveTarget = this.windowPos.clone();
-      });
-
-    this.add
-      .text(winWorldX + 46, winWorldY, 'ВІКНО [E]', {
-        fontFamily: FONT_MONO,
-        fontSize: '10px',
-        color: color('ink'),
-        fontStyle: 'bold',
-      })
-      .setOrigin(0.5)
-      .setDepth(951);
-
-    this.add
-      .text(viewW / 2, Math.max(14, offsetY - 14), 'ХАТА ФЕРМЕРА · СПАЛЬНЯ', {
+      .text(viewW / 2, Math.max(14, offsetY - 14), 'ХАТА ФЕРМЕРА · КІМНАТА', {
         fontFamily: FONT_MONO,
         fontSize: '11px',
         color: color('ink-soft'),
@@ -193,9 +193,9 @@ export class HouseScene extends Phaser.Scene {
       .setVisible(false)
       .setDepth(10);
 
-    // Персонаж стартує біля ліжка
-    const startX = offsetX + 3 * this.TILE + this.TILE / 2;
-    const startY = offsetY + 2 * this.TILE + this.TILE / 2;
+    // Персонаж стартує біля дверей (якщо зайшов з двору) або в центрі кімнати
+    const startX = offsetX + 5 * this.TILE + this.TILE / 2;
+    const startY = offsetY + 6 * this.TILE + this.TILE / 2;
 
     this.hero = createHeroRig(this, startX, startY);
 
@@ -204,9 +204,13 @@ export class HouseScene extends Phaser.Scene {
       this.targetMarker.setVisible(false);
     });
 
+    const initialThought = this.opts.isObjectiveInThisScene
+      ? (spot?.thoughtBubble ?? this.opts.guideHint)
+      : 'Зараз справа на подвір’ї — можна вийти через двері.';
+
     this.bubbleBg = this.add.graphics();
     this.bubbleText = this.add
-      .text(0, 0, 'Чим це смердить?! Підійду до вікна подивитися.', {
+      .text(0, 0, initialThought, {
         fontFamily: FONT_BODY,
         fontSize: '11px',
         color: color('ink'),
@@ -218,7 +222,7 @@ export class HouseScene extends Phaser.Scene {
     this.bubbleContainer = this.add
       .container(startX, startY - 52, [this.bubbleBg, this.bubbleText])
       .setDepth(1000);
-    this.redrawBubble('Чим це смердить?! Підійду до вікна подивитися.', false);
+    this.redrawBubble(initialThought, false);
 
     const kb = this.input.keyboard!;
     this.cursors = kb.createCursorKeys();
@@ -232,7 +236,9 @@ export class HouseScene extends Phaser.Scene {
     });
 
     this.opts.onStatusChange?.(
-      'Підійдіть до вікна, щоб роздивитися, звідки тягне димом.',
+      this.opts.isObjectiveInThisScene
+        ? this.opts.guideHint
+        : 'Ви в хаті. Поточне завдання на подвір’ї — вийдіть через двері.',
       false
     );
   }
@@ -304,44 +310,61 @@ export class HouseScene extends Phaser.Scene {
     updateHeroRig(this.hero, vx, vy, delta);
     this.bubbleContainer.setPosition(player.x, player.y - 52);
 
-    // Перевірка близькості до вікна (ціль 1-го кроку)
-    const distToWindow = Phaser.Math.Distance.Between(
-      player.x,
-      player.y,
-      this.windowPos.x,
-      this.windowPos.y
-    );
+    // Перевірка близькості до цілі в хаті
+    if (this.opts.isObjectiveInThisScene) {
+      const distToWindow = Phaser.Math.Distance.Between(
+        player.x,
+        player.y,
+        this.windowPos.x,
+        this.windowPos.y
+      );
 
-    const nearWindow = distToWindow < this.TILE * 1.45;
-    if (nearWindow !== this.isNearWindow) {
-      this.isNearWindow = nearWindow;
-      this.opts.onNearChange(nearWindow);
-      this.opts.onStatusChange?.(
-        nearWindow
-          ? 'Ви біля вікна! На вулиці дим. Натисніть [E], щоб розібратися з одягом.'
-          : 'Підійдіть до вікна, щоб роздивитися, звідки тягне димом.',
-        nearWindow
-      );
-      this.redrawBubble(
-        nearWindow ? '[E] Оглянути вікно' : 'Чим це смердить?! Підійду до вікна подивитися.',
-        nearWindow
-      );
+      const nearWindow = distToWindow < this.TILE * 1.45;
+      if (nearWindow !== this.isNearWindow) {
+        this.isNearWindow = nearWindow;
+        this.opts.onNearChange(nearWindow);
+        this.opts.onStatusChange?.(
+          nearWindow ? this.opts.nearHint : this.opts.guideHint,
+          nearWindow
+        );
+        this.redrawBubble(
+          nearWindow
+            ? '[E] Оглянути ситуацію'
+            : (ROUTE_SPOTS[this.opts.stepIndex]?.thoughtBubble ?? this.opts.guideHint),
+          nearWindow
+        );
+      }
+
+      if (nearWindow && Phaser.Input.Keyboard.JustDown(this.eKey)) {
+        this.opts.onInteract();
+        return;
+      }
     }
 
-    if (nearWindow && Phaser.Input.Keyboard.JustDown(this.eKey)) {
-      this.opts.onInteract();
-      return;
-    }
-
-    // Якщо підійшов до дверей не вдягненим
+    // Перехід на подвір'я через двері (поки хата не горить)
     const distToDoor = Phaser.Math.Distance.Between(
       player.x,
       player.y,
       this.doorPos.x,
       this.doorPos.y
     );
-    if (distToDoor < this.TILE * 1.1 && !this.isNearWindow) {
-      this.redrawBubble('Спочатку треба вдягнутися! Підійду до вікна подивлюся, що там.', false);
+    const nearDoor = distToDoor < this.TILE * 1.15;
+    if (nearDoor !== this.isNearDoor) {
+      this.isNearDoor = nearDoor;
+      if (nearDoor && this.opts.canSwitchLocation) {
+        this.redrawBubble('[E] Вийти на подвір’я', true);
+      } else if (!this.isNearWindow) {
+        this.redrawBubble(
+          this.opts.isObjectiveInThisScene
+            ? (ROUTE_SPOTS[this.opts.stepIndex]?.thoughtBubble ?? this.opts.guideHint)
+            : 'Зараз справа на подвір’ї — виходь у двері.',
+          false
+        );
+      }
+    }
+    if (nearDoor && this.opts.canSwitchLocation && Phaser.Input.Keyboard.JustDown(this.eKey)) {
+      this.exiting = true;
+      this.opts.onSwitchLocation?.();
     }
   }
 }

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { colorNum } from '../theme';
+import type { SceneLocationKind } from '../../content/survivalStory';
 
 export interface WalkOptions {
   parent: HTMLElement;
@@ -7,9 +8,15 @@ export interface WalkOptions {
   totalSteps: number;
   stepTitle: string;
   locationName: string;
+  sceneType: SceneLocationKind;
+  isObjectiveInThisScene: boolean;
+  canSwitchLocation: boolean;
+  guideHint: string;
+  nearHint: string;
   onNearChange: (near: boolean) => void;
   onStatusChange?: (text: string, canInteract: boolean) => void;
   onInteract: () => void;
+  onSwitchLocation?: () => void;
   /** Персонаж зайшов у вогонь: показати поразку з поясненням причини */
   onDeath?: (reason: string) => void;
 }
@@ -45,32 +52,82 @@ export interface LandmarkSpot {
   thoughtBubble: string;
 }
 
-// Маршрут по двору та околицях відповідно до кроків історії
+// Маршрут по двору та околицях відповідно до 15 кроків сценарію «Суха хвиля»
 export const ROUTE_SPOTS: Record<number, LandmarkSpot> = {
   0: {
-    start: { x: 5, y: 4 },
-    station: { x: 2, y: 3 },
-    thoughtBubble: 'Чим це так смердить?! Підійду до вікна подивитися.',
+    start: { x: 19, y: 5 }, // Ґанок хати
+    station: { x: 17, y: 8 }, // Паркан з сухою травою
+    thoughtBubble: 'Ну й пекло... Біля паркану купа сухої трави.',
   },
   1: {
-    start: { x: 2, y: 2 },
-    station: { x: 10, y: 4 },
-    thoughtBubble: 'У коридорі повно диму і вогню! Треба до дверей!',
+    start: { x: 18, y: 7 },
+    station: { x: 22, y: 8 }, // За сараєм
+    thoughtBubble: 'За сараєм лежать старі шини й солярка...',
   },
   2: {
-    start: { x: 19, y: 5 }, // Поріг біля дверей хати
-    station: { x: 16, y: 9 }, // Брама на край подвір'я
-    thoughtBubble: 'Вогонь стелиться вправо за вітром! Куди бігти?!',
+    start: { x: 20, y: 6 },
+    station: { x: 18, y: 5 }, // Периметр біля хати
+    thoughtBubble: 'Земля під стінами пересохла в пил...',
   },
   3: {
-    start: { x: 15, y: 12 }, // Шлях після повороту ліворуч поперек вітру
-    station: { x: 8, y: 7 }, // Підніжжя високого стрімкого пагорба
-    thoughtBubble: 'Попереду крутий пагорб, а знизу вогонь наздоганяє!',
+    start: { x: 18, y: 6 },
+    station: { x: 23, y: 11 }, // Межа городу біля тину
+    thoughtBubble: 'Сусід каже, що за посадкою стерню палять!',
   },
   4: {
-    start: { x: 9, y: 13 }, // Дорога в обхід пагорба до поля
-    station: { x: 17, y: 14 }, // Розвилка між оранкою та густими кущами
-    thoughtBubble: 'Дорогу відрізано! Праворуч кущі, ліворуч гола оранка.',
+    start: { x: 20, y: 10 },
+    station: { x: 15, y: 10 }, // Край вулиці / подвір'я
+    thoughtBubble: 'Сивий стовп диму за лісосмугою піднявся!',
+  },
+  5: {
+    start: { x: 5, y: 4 },
+    station: { x: 7, y: 2 }, // Стіл у хаті
+    thoughtBubble: 'Дим густішає! Треба зібрати документи.',
+  },
+  6: {
+    start: { x: 6, y: 3 },
+    station: { x: 2, y: 6 }, // Піч / щиток у хаті
+    thoughtBubble: 'Світло мигнуло... Треба перевірити газ і щиток.',
+  },
+  7: {
+    start: { x: 3, y: 5 },
+    station: { x: 2, y: 3 }, // Вікно в хаті
+    thoughtBubble: 'На горизонті заграва! У чому вибігати?',
+  },
+  8: {
+    start: { x: 2, y: 2 },
+    station: { x: 10, y: 4 }, // Двері в задимленому коридорі
+    thoughtBubble: 'У сінях повно диму! Треба до виходу!',
+  },
+  9: {
+    start: { x: 19, y: 5 }, // Поріг хати
+    station: { x: 17, y: 9 }, // Ворота подвір'я
+    thoughtBubble: 'Іскри летять на двір і стріху хліва!',
+  },
+  10: {
+    start: { x: 16, y: 9 },
+    station: { x: 15, y: 9 }, // Край дороги на схід від містка (суходіл)
+    thoughtBubble: 'Полум’я жене вправо, аж трава лягає! Куди бігти?',
+  },
+  11: {
+    start: { x: 12, y: 9 }, // Західний берег за містком (суходіл)
+    station: { x: 8, y: 7 }, // Підніжжя пагорба
+    thoughtBubble: 'Попереду крутий пагорб, знизу вогонь підбирається!',
+  },
+  12: {
+    start: { x: 9, y: 11 },
+    station: { x: 12, y: 14 }, // Низина в диму
+    thoughtBubble: 'Хвиля гарячого диму котиться по низині!',
+  },
+  13: {
+    start: { x: 15, y: 12 }, // Східний берег після переходу
+    station: { x: 17, y: 14 }, // Розвилка: оранка та кущі
+    thoughtBubble: 'Дорогу відрізано! Ліворуч кущі, прямо — гола оранка.',
+  },
+  14: {
+    start: { x: 16, y: 14 }, // Вигоріле поле (суходіл)
+    station: { x: 18, y: 13 }, // Дорога до рятувальників (суходіл)
+    thoughtBubble: 'Гуркіт стих... Он проблиски пожежної машини!',
   },
 };
 
@@ -92,20 +149,20 @@ export function ensureWalkTextures(scene: Phaser.Scene, T: number): void {
     scene.textures.addCanvas(key, canvas);
   };
 
-  // --- Вуличні тайли ---
+  // --- Вуличні тайли (сонячний літній день під час посухи) ---
   makeTex('tile-grass', T, T, (ctx) => {
-    ctx.fillStyle = '#284233';
+    ctx.fillStyle = '#73a84f';
     ctx.fillRect(0, 0, T, T);
-    ctx.fillStyle = '#345743';
+    ctx.fillStyle = '#89be62';
     ctx.fillRect(8, 10, 3, 5);
     ctx.fillRect(32, 28, 3, 5);
     ctx.fillRect(18, 38, 3, 4);
   });
 
   makeTex('tile-scrub', T, T, (ctx) => {
-    ctx.fillStyle = '#4b4729';
+    ctx.fillStyle = '#bda052';
     ctx.fillRect(0, 0, T, T);
-    ctx.fillStyle = '#696236';
+    ctx.fillStyle = '#d6b966';
     ctx.beginPath();
     ctx.arc(14, 16, 6, 0, Math.PI * 2);
     ctx.arc(34, 30, 7, 0, Math.PI * 2);
@@ -114,9 +171,9 @@ export function ensureWalkTextures(scene: Phaser.Scene, T: number): void {
   });
 
   makeTex('tile-path', T, T, (ctx) => {
-    ctx.fillStyle = '#5c4b3b';
+    ctx.fillStyle = '#c4a67c';
     ctx.fillRect(0, 0, T, T);
-    ctx.fillStyle = '#4a3b2e';
+    ctx.fillStyle = '#ad8e64';
     ctx.fillRect(6, 12, 8, 3);
     ctx.fillRect(28, 32, 10, 3);
   });
@@ -149,23 +206,23 @@ export function ensureWalkTextures(scene: Phaser.Scene, T: number): void {
     ctx.fillRect(24, 30, 12, 3);
   });
 
-  // --- Тайли пагорба (підвищення рельєфу) ---
+  // --- Тайли пагорба (підвищення рельєфу, денне освітлення) ---
   makeTex('tile-hill-slope', T, T, (ctx) => {
     // Схил пагорба з терасовими горизонталями
-    ctx.fillStyle = '#4a4439';
+    ctx.fillStyle = '#9e8f70';
     ctx.fillRect(0, 0, T, T);
-    ctx.fillStyle = '#3a342c';
+    ctx.fillStyle = '#87785c';
     ctx.fillRect(0, 0, T, 12);
-    ctx.fillStyle = '#5c5447';
+    ctx.fillStyle = '#b5a686';
     ctx.fillRect(0, 24, T, 8);
     // Камінці на схилі
-    ctx.fillStyle = '#6e6556';
+    ctx.fillStyle = '#c9ba9b';
     ctx.beginPath();
     ctx.arc(12, 18, 4, 0, Math.PI * 2);
     ctx.arc(36, 32, 5, 0, Math.PI * 2);
     ctx.fill();
     // Контурна лінія горизонталі
-    ctx.strokeStyle = '#2b2620';
+    ctx.strokeStyle = '#6e6048';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(0, 12);
@@ -175,13 +232,13 @@ export function ensureWalkTextures(scene: Phaser.Scene, T: number): void {
 
   makeTex('tile-hill-top', T, T, (ctx) => {
     // Вершина пагорба (плато з світлішою травою та камінням)
-    ctx.fillStyle = '#3e5c3c';
+    ctx.fillStyle = '#7ba854';
     ctx.fillRect(0, 0, T, T);
-    ctx.fillStyle = '#527a4f';
+    ctx.fillStyle = '#92c268';
     ctx.fillRect(6, 6, T - 12, T - 12);
-    ctx.fillStyle = '#7a756e';
+    ctx.fillStyle = '#a8a298';
     ctx.fillRect(20, 18, 8, 6);
-    ctx.fillStyle = '#8f8880';
+    ctx.fillStyle = '#c4bdb2';
     ctx.fillRect(22, 16, 4, 3);
   });
 
@@ -205,7 +262,7 @@ export function ensureWalkTextures(scene: Phaser.Scene, T: number): void {
 
   makeTex('tile-green-bush', T, T, (ctx) => {
     // Трава під кущем
-    ctx.fillStyle = '#284233';
+    ctx.fillStyle = '#73a84f';
     ctx.fillRect(0, 0, T, T);
     // Густий зелений кущ
     ctx.fillStyle = '#1c4a24';

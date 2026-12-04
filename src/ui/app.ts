@@ -387,6 +387,7 @@ export class App {
     // Planning Tools
     this.toolFirebreakBtn.addEventListener('click', () => this.setActiveTool('firebreak'));
     this.toolWatchtowerBtn.addEventListener('click', () => this.setActiveTool('watchtower'));
+    this.bindToolInfoHints();
     this.undoBtn.addEventListener('click', () => {
       if (this.planningPhase === 'prepare') {
         this.planningManager.undo();
@@ -531,6 +532,13 @@ export class App {
         success = this.planningManager.placeWatchTower(cellX, cellY);
         error = this.planningManager.lastErrorMessage;
       } else if (this.liveLevel && (this.activeTool === 'waterdrop' || this.activeTool === 'crew')) {
+        // Авіація та бригада доступні лише після початку гри (коли пожежа вже стартувала)
+        if (this.planningPhase === 'prepare') {
+          this.planningErrorEl.textContent =
+            '⚠️ Авіацію та бригаду можна викликати лише після початку гри! Зараз ставте смуги.';
+          this.planningErrorEl.classList.remove('hidden');
+          return;
+        }
         // Літак і бригаду відправляють одним кліком, а не «малюванням»
         if (isDrag) return;
         const result = this.liveLevel.use(this.activeTool, this.grid, cellX, cellY);
@@ -617,12 +625,64 @@ export class App {
     this.updateUIState();
   }
 
+  private bindToolInfoHints(): void {
+    const popover = document.getElementById('tool-info-popover');
+    if (!popover) return;
+
+    const hints: Record<'firebreak' | 'watchtower', string> = {
+      firebreak:
+        '<strong>Протипожежна смуга (2 бали за клітинку)</strong>Розчищена до землі смуга (мінералізована просіка), яка повністю зупиняє низовий вогонь на своєму шляху. Найкраще перекривати нею підступи до селища або об’єднувати з природними бар’єрами.',
+      watchtower:
+        '<strong>Вогнетривка / зволожена буферна зона (18 балів)</strong>Точковий захист навколо об’єкта (хати чи хліва), що знижує ризик займання в радіусі дії. Коли краще за смугу: якщо вогонь підійшов близько й копати довгу лінію вже пізно. Мінус: не зупиняє фронт на полі чи в лісі.',
+    };
+
+    let openTool: 'firebreak' | 'watchtower' | null = null;
+    document.querySelectorAll<HTMLElement>('.tile-info-btn').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const tool = btn.dataset.infoTool as 'firebreak' | 'watchtower' | undefined;
+        if (!tool) return;
+        if (openTool === tool && !popover.classList.contains('hidden')) {
+          popover.classList.add('hidden');
+          openTool = null;
+        } else {
+          popover.innerHTML = hints[tool];
+          popover.classList.remove('hidden');
+          openTool = tool;
+        }
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement | null;
+      if (!target?.closest('.tile-info-btn') && !target?.closest('#tool-info-popover')) {
+        popover.classList.add('hidden');
+        openTool = null;
+      }
+    });
+  }
+
   private setActiveTool(tool: ToolType): void {
+    if (
+      this.currentMode === 'planning' &&
+      this.planningPhase === 'prepare' &&
+      (tool === 'waterdrop' || tool === 'crew')
+    ) {
+      this.planningErrorEl.textContent =
+        '⚠️ До початку гри можна ставити лише протипожежні смуги. Авіація і бригада — після старту!';
+      this.planningErrorEl.classList.remove('hidden');
+      return;
+    }
     this.activeTool = tool;
     this.updateToolButtons();
   }
 
   private updateToolButtons(): void {
+    const preGame = this.currentMode === 'planning' && this.planningPhase === 'prepare';
+    if (preGame && (this.activeTool === 'waterdrop' || this.activeTool === 'crew')) {
+      this.activeTool = 'firebreak';
+    }
+
     this.toolFirebreakBtn.classList.toggle('active', this.activeTool === 'firebreak');
     this.toolWatchtowerBtn.classList.toggle('active', this.activeTool === 'watchtower');
 
@@ -633,6 +693,14 @@ export class App {
 
     this.toolWaterdropBtn.classList.toggle('active', this.activeTool === 'waterdrop');
     this.toolCrewBtn.classList.toggle('active', this.activeTool === 'crew');
+    this.toolWaterdropBtn.disabled = preGame;
+    this.toolCrewBtn.disabled = preGame;
+    this.toolWaterdropBtn.title = preGame
+      ? 'Авіація доступна лише після початку гри'
+      : 'Викликати пожежну авіацію';
+    this.toolCrewBtn.title = preGame
+      ? 'Бригада доступна лише після початку гри'
+      : 'Відправити наземну бригаду';
     if (this.level) {
       const plane = this.toolWaterdropBtn;
       plane.querySelector('.tile-name')!.textContent =

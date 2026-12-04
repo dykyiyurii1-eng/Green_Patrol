@@ -7,18 +7,156 @@
 export function getStepPOVHtml(stepIndex: number): string {
   switch (stepIndex) {
     case 0:
-      return getBedroomPOV();
     case 1:
-      return getCorridorPOV();
     case 2:
-      return getYardWindPOV();
     case 3:
-      return getHillPOV();
     case 4:
-      return getPlowedFieldPOV();
-    default:
+      return getDryFarmyardPOV(stepIndex);
+    case 5:
+    case 6:
+    case 7:
       return getBedroomPOV();
+    case 8:
+      return getCorridorPOV();
+    case 9:
+    case 10:
+      return getYardWindPOV();
+    case 11:
+      return getHillPOV();
+    case 12:
+      return getSmokeLowlandPOV();
+    case 13:
+      return getPlowedFieldPOV();
+    case 14:
+      return getAfterFrontPOV();
+    default:
+      return getDryFarmyardPOV(0);
   }
+}
+
+/** Кроки 1–5: Спекотне сухе подвір'я, сарай, периметр, тин, перший дим за посадкою */
+function getDryFarmyardPOV(stepIndex: number): string {
+  const showDistantSmoke = stepIndex === 4;
+  const showBarrelAndFuel = stepIndex === 1;
+  return `
+  <svg class="survival-pov-svg" viewBox="0 0 960 520" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="df-sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#38bdf8" />
+        <stop offset="58%" stop-color="#bae6fd" />
+        <stop offset="100%" stop-color="#fef9c3" />
+      </linearGradient>
+      <linearGradient id="df-ground" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#d4b158" />
+        <stop offset="100%" stop-color="#a6854d" />
+      </linearGradient>
+    </defs>
+    <rect width="960" height="270" fill="url(#df-sky)" />
+    <circle cx="760" cy="85" r="46" fill="#fff3c4" opacity="0.85" />
+    <circle cx="760" cy="85" r="78" fill="#fde68a" opacity="0.25" />
+
+    ${
+      showDistantSmoke
+        ? `<g opacity="0.72">
+             <path d="M210,250 Q240,180 310,130 T470,60 L540,110 Q380,175 270,250 Z" fill="#6b7280" />
+             <path d="M225,250 Q255,195 330,155 T480,95" stroke="#9ca3af" stroke-width="18" fill="none" opacity="0.6" />
+           </g>`
+        : ''
+    }
+
+    <!-- Посадка на горизонті -->
+    <path d="M0,260 Q90,210 180,255 T360,248 T540,252 T720,244 T960,260 L960,275 L0,275 Z" fill="#4f5d38" />
+
+    <!-- Суха земля і двір -->
+    <rect y="268" width="960" height="252" fill="url(#df-ground)" />
+
+    <!-- Дерев'яний паркан / тин -->
+    <g fill="#6d4c3d" stroke="#3e2723" stroke-width="2">
+      <rect x="60" y="248" width="840" height="10" />
+      <rect x="60" y="282" width="840" height="10" />
+      <rect x="90" y="232" width="18" height="80" />
+      <rect x="210" y="232" width="18" height="80" />
+      <rect x="330" y="232" width="18" height="80" />
+      <rect x="450" y="232" width="18" height="80" />
+      <rect x="570" y="232" width="18" height="80" />
+      <rect x="690" y="232" width="18" height="80" />
+      <rect x="810" y="232" width="18" height="80" />
+    </g>
+
+    <!-- Суха пожовкла трава біля тину -->
+    <g stroke="#c2a353" stroke-width="3" stroke-linecap="round">
+      <line x1="120" y1="322" x2="110" y2="298" />
+      <line x1="132" y1="324" x2="142" y2="296" />
+      <line x1="250" y1="328" x2="242" y2="300" />
+      <line x1="265" y1="326" x2="278" y2="298" />
+      <line x1="650" y1="325" x2="640" y2="298" />
+      <line x1="665" y1="328" x2="675" y2="300" />
+    </g>
+
+    ${
+      showBarrelAndFuel
+        ? `<g>
+             <!-- Старі шини та каністра біля сараю -->
+             <ellipse cx="230" cy="400" rx="46" ry="20" fill="#1f2937" stroke="#111827" stroke-width="3" />
+             <ellipse cx="230" cy="396" rx="22" ry="9" fill="#4b5563" />
+             <rect x="295" y="352" width="48" height="58" rx="6" fill="#b91c1c" stroke="#7f1d1d" stroke-width="2" />
+             <rect x="307" y="344" width="16" height="10" fill="#374151" />
+           </g>`
+        : ''
+    }
+
+    <!-- Бочка з водою біля двору -->
+    <g>
+      <rect x="730" y="330" width="76" height="96" rx="10" fill="#475569" stroke="#1e293b" stroke-width="3" />
+      <ellipse cx="768" cy="332" rx="38" ry="11" fill="#38bdf8" opacity="0.7" />
+      <line x1="730" y1="362" x2="806" y2="362" stroke="#1e293b" stroke-width="4" />
+      <line x1="730" y1="395" x2="806" y2="395" stroke="#1e293b" stroke-width="4" />
+    </g>
+  </svg>`;
+}
+
+/** Крок 13: Низина під хвилею густого диму */
+function getSmokeLowlandPOV(): string {
+  return `
+  <svg class="survival-pov-svg" viewBox="0 0 960 520" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="sl-smoke" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#1c1917" />
+        <stop offset="60%" stop-color="#44403c" />
+        <stop offset="100%" stop-color="#78716c" />
+      </linearGradient>
+    </defs>
+    <rect width="960" height="520" fill="url(#sl-smoke)" />
+    <ellipse cx="260" cy="180" rx="260" ry="95" fill="#292524" opacity="0.75" />
+    <ellipse cx="690" cy="150" rx="280" ry="110" fill="#1c1917" opacity="0.7" />
+    <!-- Нижній просвіт чистого повітря біля землі -->
+    <rect y="390" width="960" height="130" fill="#5c4e38" opacity="0.88" />
+    <rect y="370" width="960" height="30" fill="#a8a29e" opacity="0.25" />
+  </svg>`;
+}
+
+/** Крок 15: Після проходження фронту — вигоріла земля та проблиски рятувальників */
+function getAfterFrontPOV(): string {
+  return `
+  <svg class="survival-pov-svg" viewBox="0 0 960 520" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="af-sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#475569" />
+        <stop offset="100%" stop-color="#94a3b8" />
+      </linearGradient>
+    </defs>
+    <rect width="960" height="260" fill="url(#af-sky)" />
+    <rect y="260" width="960" height="260" fill="#292524" />
+    <!-- Дорога до рятувальників -->
+    <polygon points="430,260 530,260 660,520 300,520" fill="#57534e" />
+    <!-- Пожежна машина на горизонті з синім проблиском -->
+    <rect x="445" y="232" width="70" height="28" rx="4" fill="#dc2626" />
+    <rect x="492" y="237" width="18" height="12" fill="#e2e8f0" />
+    <circle cx="465" cy="228" r="10" fill="#38bdf8" opacity="0.9" />
+    <circle cx="465" cy="228" r="24" fill="#38bdf8" opacity="0.3" />
+    <circle cx="458" cy="260" r="6" fill="#0f172a" />
+    <circle cx="502" cy="260" r="6" fill="#0f172a" />
+  </svg>`;
 }
 
 /** Крок 1: Спальня — погляд з ліжка на вікно та одяг на стільці */
@@ -27,17 +165,17 @@ function getBedroomPOV(): string {
   <svg class="survival-pov-svg" viewBox="0 0 960 520" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <linearGradient id="p1-sky" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#e8a862" />
-        <stop offset="60%" stop-color="#d47d48" />
-        <stop offset="100%" stop-color="#a4522f" />
+        <stop offset="0%" stop-color="#7dd3fc" />
+        <stop offset="60%" stop-color="#fde68a" />
+        <stop offset="100%" stop-color="#f59e0b" />
       </linearGradient>
       <linearGradient id="p1-wall" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#3b2b1e" />
-        <stop offset="100%" stop-color="#22170f" />
+        <stop offset="0%" stop-color="#8a6d50" />
+        <stop offset="100%" stop-color="#614a35" />
       </linearGradient>
       <linearGradient id="p1-floor" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#2a1c12" />
-        <stop offset="100%" stop-color="#422c1d" />
+        <stop offset="0%" stop-color="#6b4c35" />
+        <stop offset="100%" stop-color="#8b6647" />
       </linearGradient>
       <linearGradient id="p1-sunbeam" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" stop-color="rgba(255, 210, 150, 0.35)" />

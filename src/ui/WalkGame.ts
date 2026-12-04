@@ -20,9 +20,9 @@ export class WalkGame {
     const maxH = Math.min(500, Math.max(440, window.innerHeight - 210));
 
     let scene: Phaser.Scene;
-    if (opts.stepIndex === 0) {
+    if (opts.sceneType === 'house') {
       scene = new HouseScene(opts);
-    } else if (opts.stepIndex === 1) {
+    } else if (opts.sceneType === 'corridor') {
       scene = new CorridorScene(opts);
     } else {
       scene = new OutdoorScene(opts);

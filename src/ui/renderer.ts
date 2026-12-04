@@ -958,35 +958,36 @@ export class CanvasRenderer {
   }
 
   private drawTower(ctx: CanvasRenderingContext2D, sx: number, sy: number): void {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+    // Вогнетривка / зволожена буферна зона навколо об'єкта
+    ctx.fillStyle = 'rgba(2, 136, 209, 0.22)';
     ctx.beginPath();
-    ctx.ellipse(sx + 3, sy + 2, 12, 5, 0, 0, Math.PI * 2);
+    ctx.ellipse(sx, sy + 1, 16, 8, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = '#5d4037';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(sx - 10, sy + 3);
-    ctx.lineTo(sx - 5, sy - 30);
-    ctx.moveTo(sx + 10, sy + 3);
-    ctx.lineTo(sx + 5, sy - 30);
-    ctx.moveTo(sx - 8, sy - 6);
-    ctx.lineTo(sx + 7, sy - 20);
-    ctx.moveTo(sx + 8, sy - 6);
-    ctx.lineTo(sx - 7, sy - 20);
+    ctx.ellipse(sx, sy + 1, 13, 6.5, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.fillStyle = '#6d4c41';
-    ctx.fillRect(sx - 9, sy - 35, 18, 5);
-
-    ctx.fillStyle = color('lime');
-    ctx.fillRect(sx - 6, sy - 48, 12, 13);
-    ctx.fillStyle = color('lime-press');
+    // Центральний розпилювач / зволожувач
+    ctx.fillStyle = '#0284c7';
     ctx.beginPath();
-    ctx.ellipse(sx, sy - 48, 6, 2.5, 0, 0, Math.PI * 2);
+    ctx.arc(sx, sy - 6, 4.5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 0.8;
+    ctx.strokeStyle = '#e0f2fe';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.strokeStyle = '#bae6fd';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - 1);
+    ctx.lineTo(sx, sy - 6);
+    ctx.moveTo(sx - 6, sy - 9);
+    ctx.lineTo(sx - 2, sy - 7);
+    ctx.moveTo(sx + 6, sy - 9);
+    ctx.lineTo(sx + 2, sy - 7);
     ctx.stroke();
   }
 

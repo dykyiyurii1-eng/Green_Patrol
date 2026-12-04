@@ -85,7 +85,7 @@
           Пісочниця
         </button>
         <button id="mode-survival-btn" class="mode-btn">
-          Виживання
+          Передісторія
         </button>
       </div>
     </header>
@@ -135,7 +135,7 @@
             </div>
             <div class="legend-item">
               <span class="legend-color" style="background: #00bcd4"></span>
-              <span>Вежа (18 б)</span>
+              <span>Буфер (18 б)</span>
             </div>
             <div class="legend-item">
               <span class="legend-color" style="background: #f4511e"></span>
@@ -151,6 +151,7 @@
 
       <!-- Нижній тактичний док -->
       <aside class="sidebar">
+        <div id="tool-info-popover" class="tool-info-popover hidden"></div>
         <div id="planning-error-msg" class="action-alert floating-alert hidden"></div>
 
         <!-- 1. Панель режиму планування -->
@@ -173,6 +174,7 @@
               class="tool-tile active"
               title="Протипожежна смуга (2 бали)"
             >
+              <span class="tile-info-btn" data-info-tool="firebreak" title="Як працює смуга">i</span>
               <span class="tile-cost">2 б</span>
               <svg class="tile-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19 19 4M14 4h5v5M5 11l4 4"/></svg>
               <span class="tile-name">Смуга</span>
@@ -181,11 +183,12 @@
             <button
               id="tool-watchtower-btn"
               class="tool-tile"
-              title="Водонапірна вежа (18 балів)"
+              title="Вогнетривка / зволожена буферна зона навколо об’єкта (18 б)"
             >
+              <span class="tile-info-btn" data-info-tool="watchtower" title="Як працює буферна зона">i</span>
               <span class="tile-cost">18 б</span>
               <svg class="tile-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 6.8 10.2a6.5 6.5 0 1 0 10.4 0L12 3.5Z"/></svg>
-              <span class="tile-name">Вежа</span>
+              <span class="tile-name">Буфер</span>
             </button>
 
             <button
@@ -391,7 +394,7 @@
         type="button"
         id="radial-btn-right"
         class="radial-circle radial-right"
-        data-label="Вежа • 18 б"
+        data-label="Буфер • 18 б"
       ></button>
 
       <button
@@ -496,7 +499,7 @@
             btnCenter.dataset.label = 'Умови та підказка місії';
             btnCenter.innerHTML = SVG.info;
 
-            btnRight.dataset.label = 'Вежа • 18 б';
+            btnRight.dataset.label = 'Буфер • 18 б';
             btnRight.innerHTML = `${SVG.water}<span class="radial-cost">18б</span>`;
 
             btnBottom.dataset.label = 'Скасувати останню дію';
@@ -703,9 +706,9 @@
             <span class="mode-index">03</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v6c0 5 3.5 7.5 8 8 4.5-.5 8-3 8-8V7l-8-4Z"/></svg>
           </div>
-          <div class="mode-card-title">Виживання</div>
+          <div class="mode-card-title">Передісторія</div>
           <div class="mode-card-desc">
-            Покроковий польовий сценарій ухвалення рішень під час верхової пожежі.
+            Сценарій «Суха хвиля» (15 кроків): підготовка двору та порятунок під час пожежі.
           </div>
         </button>
       </div>
