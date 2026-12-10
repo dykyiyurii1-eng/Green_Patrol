@@ -201,6 +201,15 @@ export class CanvasRenderer {
     return grid.inBounds(g.x, g.y) ? g : null;
   }
 
+  /** Клітинка сітки → точка на canvas (CSS-пікселі), центр верхньої грані. Для анімацій поверх карти. */
+  cellToCanvas(x: number, y: number): { x: number; y: number } | null {
+    const grid = this.lastGrid;
+    if (!grid || !grid.inBounds(x, y)) return null;
+    const wx = ((x - y) * TW) / 2;
+    const wy = ((x + y) * TH) / 2 + TH / 2 - this.liftAt(grid, x, y);
+    return { x: this.offX + wx * this.zoom, y: this.offY + wy * this.zoom };
+  }
+
   // -------------------------------------------------------------------------
   // Камера: внутрішнє
   // -------------------------------------------------------------------------
