@@ -11,6 +11,8 @@ import {
   steamPuff,
   zzz,
 } from './houseLife';
+import { playAlarm } from './alarmSound';
+import { sfx } from './sfx';
 
 const HOUSE_MAP: number[][] = [
   [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
@@ -24,13 +26,15 @@ const HOUSE_MAP: number[][] = [
   [1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1],
 ];
 
-export type HouseDecisionId = 'clothes' | 'windows' | 'utilities' | 'backpack';
+export type HouseDecisionId = 'clothes' | 'windows' | 'utilities' | 'backpack' | 'wetCloth';
 
 export interface NightSceneBridge {
   session: NightSession;
   isModalOpen: () => boolean;
   onOpenLaptop: () => void;
   onOpenDecision: (id: HouseDecisionId) => void;
+  /** Чи гравець уже відповів на це питання (щоб сховати «?»). */
+  isDecisionDone: (id: HouseDecisionId) => boolean;
   onHintChange: (hint: string) => void;
   /** Множник швидкості часу: 1 — звичайно, під час сну — швидше. */
   setTimeScale: (k: number) => void;
@@ -66,6 +70,7 @@ export class NightHouseScene extends Phaser.Scene {
 
   private hero!: HeroRig;
   private spots: Spot[] = [];
+  private decisionMarkers = new Map<HouseDecisionId, Phaser.GameObjects.GameObject[]>();
   private alarmOverlay!: Phaser.GameObjects.Rectangle;
   private nightShade!: Phaser.GameObjects.Rectangle;
   private sleepShade!: Phaser.GameObjects.Rectangle;
@@ -113,6 +118,7 @@ export class NightHouseScene extends Phaser.Scene {
     this.sleeping = false;
     this.spots = [];
     this.windowGlows = [];
+    this.decisionMarkers.clear();
     this.holdKind = null;
     this.holdMs = 0;
     session.heroLocation = 'house';
@@ -206,6 +212,31 @@ export class NightHouseScene extends Phaser.Scene {
               .circle(cx, cy - 3, 30, 0xb8f035, 0.12)
               .setDepth(945)
               .setBlendMode(Phaser.BlendModes.ADD);
+            // Жовтий стікер з паролем на стіні над столом
+            const note = this.add
+              .container(cx + T, cy - T + 4, [
+                this.add.rectangle(0, 0, 44, 30, 0xf2d04b).setStrokeStyle(1, 0x8a7420),
+                this.add.rectangle(0, -13, 16, 4, 0xd6ece0, 0.7),
+                this.add
+                  .text(0, 2, `ПАРОЛЬ\n${session.laptopPassword}`, {
+                    fontFamily: FONT_MONO,
+                    fontSize: '9px',
+                    fontStyle: 'bold',
+                    color: '#3a2f10',
+                    align: 'center',
+                  })
+                  .setOrigin(0.5),
+              ])
+              .setAngle(-4)
+              .setDepth(956);
+            this.tweens.add({
+              targets: note,
+              angle: { from: -4, to: -1 },
+              duration: 1400,
+              yoyo: true,
+              repeat: -1,
+              ease: 'Sine.easeInOut',
+            });
             this.add
               .text(cx, cy - 22, 'НОУТБУК [E]', {
                 fontFamily: FONT_MONO,
@@ -259,6 +290,18 @@ export class NightHouseScene extends Phaser.Scene {
       .setDepth(10)
       .setVisible(false);
 
+    // Відро з водою і рушник біля правої стіни: питання про дим
+    const bucket = at(9, 5);
+    this.add.rectangle(bucket.x + 6, bucket.y, 18, 16, 0x5a6b78).setStrokeStyle(1.5, 0x121614).setDepth(6);
+    this.add.rectangle(bucket.x + 6, bucket.y - 7, 18, 3, 0x7fc4e8).setDepth(7);
+    this.add.rectangle(bucket.x - 10, bucket.y - 2, 8, 18, 0xd6ece0).setStrokeStyle(1, 0x121614).setDepth(6);
+    this.spots.push({
+      kind: 'decision',
+      decision: 'wetCloth',
+      pos: at(8, 5),
+      label: '[E] Відро з водою й рушник',
+    });
+
     // Годинник на стіні
     this.clockText = this.add
       .text(offsetX + (cols * T) / 2, offsetY + T / 2, session.clockText, {
@@ -282,6 +325,8 @@ export class NightHouseScene extends Phaser.Scene {
     this.cat = createCat(this, rug.x, rug.y + 6, roomBounds);
     this.catSpot = { kind: 'cat', pos: new Phaser.Math.Vector2(rug.x, rug.y), label: '' };
     this.spots.push(this.catSpot);
+
+    this.createDecisionMarkers();
 
     this.targetMarker = this.add
       .circle(0, 0, 8, 0xb8f035, 0.25)
@@ -342,7 +387,7 @@ export class NightHouseScene extends Phaser.Scene {
     this.bridge.onHintChange(
       fromYard
         ? 'Ти в хаті. Ноутбук, плита, ліжко, кіт — або знову у двір'
-        : 'Тривога! Підійди до ноутбука [E] або вийди на подвір’я'
+        : 'Тривога! Ноутбук [E] — гасити пожежу. Жовті «?» у хаті — питання, як вижити'
     );
   }
 
@@ -390,9 +435,16 @@ export class NightHouseScene extends Phaser.Scene {
       }
     }
 
+    this.syncDecisionMarkers();
+
     if (!best) {
       this.resetHold();
-      this.bridge.onHintChange('Оглянь хату: ліжко, плита, кіт, ноутбук, вікна — або вийди у двір');
+      const left = this.decisionsLeft();
+      this.bridge.onHintChange(
+        left > 0
+          ? `Жовті «?» — питання, як вижити (лишилось ${left}). Підійди до «?» і натисни [E]`
+          : 'Оглянь хату: ліжко, плита, кіт, ноутбук — або вийди у двір'
+      );
       return;
     }
 
@@ -401,17 +453,28 @@ export class NightHouseScene extends Phaser.Scene {
       case 'laptop':
         this.resetHold();
         this.bridge.onHintChange(best.label);
-        if (pressed) this.bridge.onOpenLaptop();
+        if (pressed) {
+          sfx('click');
+          this.bridge.onOpenLaptop();
+        }
         break;
       case 'decision':
         this.resetHold();
-        this.bridge.onHintChange(best.label);
-        if (pressed && best.decision) this.bridge.onOpenDecision(best.decision);
+        if (best.decision && this.bridge.isDecisionDone(best.decision)) {
+          this.bridge.onHintChange('Тут ти вже відповів');
+          break;
+        }
+        this.bridge.onHintChange(`${best.label} — питання з вибором А / Б`);
+        if (pressed && best.decision) {
+          sfx('click');
+          this.bridge.onOpenDecision(best.decision);
+        }
         break;
       case 'door':
         this.resetHold();
         this.bridge.onHintChange(best.label);
         if (pressed || bestD < this.TILE * 0.6) {
+          sfx('door');
           this.switching = true;
           this.scene.start('world');
         }
@@ -443,6 +506,7 @@ export class NightHouseScene extends Phaser.Scene {
             (d) => this.cook(d),
             () => {
               s.heal(MEAL_HEAL);
+              sfx('heal');
               this.lastMealAt = s.elapsedMs;
               this.egg.setVisible(false);
               floatText(this, player.x, player.y - 40, `+${MEAL_HEAL}`, '#b8f035');
@@ -459,6 +523,7 @@ export class NightHouseScene extends Phaser.Scene {
           this.bridge.onHintChange('Затисни [E] — погладити кота');
           this.hold('cat', delta, PET_HOLD_MS, null, () => {
             s.heal(PET_HEAL);
+            sfx('purr');
             heartBurst(this, this.cat.x, this.cat.y - 14);
             this.petReadyAt = this.time.now + PET_COOLDOWN_MS;
           });
@@ -559,6 +624,7 @@ export class NightHouseScene extends Phaser.Scene {
   // ---------- плита ----------
 
   private cook(delta: number): void {
+    sfx('sizzle', 180);
     this.egg.setVisible(true);
     this.pan.x = this.panBaseX + Math.sin(this.time.now * 0.05) * 2; // сковорідка підстрибує
     this.egg.x = this.pan.x;
@@ -617,6 +683,7 @@ export class NightHouseScene extends Phaser.Scene {
   }
 
   private pulseAlarm(): void {
+    playAlarm(4000);
     this.alarmOverlay.setVisible(true);
     this.tweens.add({
       targets: this.alarmOverlay,
@@ -626,6 +693,70 @@ export class NightHouseScene extends Phaser.Scene {
       repeat: 5,
       onComplete: () => this.alarmOverlay.setVisible(false),
     });
+  }
+
+  // ---------- позначки «?» над питаннями ----------
+
+  private createDecisionMarkers(): void {
+    for (const spot of this.spots) {
+      if (spot.kind !== 'decision' || !spot.decision) continue;
+      const { x, y } = spot.pos;
+
+      // Коло на підлозі: сюди треба стати
+      const ring = this.add
+        .circle(x, y + 10, 14, 0xe2b86b, 0.12)
+        .setStrokeStyle(1.5, 0xe2b86b, 0.8)
+        .setDepth(955);
+      this.tweens.add({
+        targets: ring,
+        scale: { from: 0.85, to: 1.15 },
+        alpha: { from: 1, to: 0.45 },
+        duration: 700,
+        yoyo: true,
+        repeat: -1,
+      });
+
+      // Знак «?», що підстрибує над місцем
+      const badge = this.add
+        .container(x, y - 26, [
+          this.add.circle(0, 0, 9, 0xe2b86b).setStrokeStyle(1.5, 0x18220f),
+          this.add
+            .text(0, 0, '?', {
+              fontFamily: FONT_MONO,
+              fontSize: '13px',
+              fontStyle: 'bold',
+              color: '#18220f',
+            })
+            .setOrigin(0.5),
+        ])
+        .setDepth(956);
+      this.tweens.add({
+        targets: badge,
+        y: y - 32,
+        duration: 600,
+        ease: 'Sine.easeInOut',
+        yoyo: true,
+        repeat: -1,
+      });
+
+      this.decisionMarkers.set(spot.decision, [ring, badge]);
+    }
+    this.syncDecisionMarkers();
+  }
+
+  /** Ховає «?» там, де гравець уже відповів. */
+  private syncDecisionMarkers(): void {
+    this.decisionMarkers.forEach((objs, id) => {
+      if (!this.bridge.isDecisionDone(id)) return;
+      objs.forEach((o) => o.destroy());
+      this.decisionMarkers.delete(id);
+    });
+  }
+
+  private decisionsLeft(): number {
+    return this.spots.filter(
+      (s) => s.kind === 'decision' && s.decision && !this.bridge.isDecisionDone(s.decision)
+    ).length;
   }
 
   // ---------- дрібниці ----------

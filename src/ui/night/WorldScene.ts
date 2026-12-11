@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { CellState, TerrainType } from '../../simulation';
-import { HOSE_MAX_WATER } from '../../simulation/night';
 import type { NightActionResult } from '../../simulation/night';
 import {
+  ESTATE_BARN,
   ESTATE_MAIN_HOUSE,
   ESTATE_WELL,
   ESTATE_WOODPILE,
@@ -14,6 +14,7 @@ import type { NightSceneBridge } from './NightHouseScene';
 import { YardFx } from './yardFx';
 import { YardLife } from './yardLife';
 import { floatText } from './houseLife';
+import { sfx } from './sfx';
 
 // Шари глибини: усе, що має світити вночі, — вище за темряву
 const DEPTH_DARK = 5000;
@@ -263,6 +264,18 @@ export class WorldScene extends Phaser.Scene {
 
     this.cameras.main.startFollow(this.hero.container, true, 0.14, 0.14);
 
+    // Хата, сарай і криниця тверді: крізь них не пройти
+    const solids = this.physics.add.staticGroup();
+    for (const c of [...ESTATE_MAIN_HOUSE, ...ESTATE_BARN, ESTATE_WELL]) {
+      const r = this.add.rectangle(c.x * T + T / 2, c.y * T + T / 2, T - 6, T - 6);
+      this.physics.add.existing(r, true);
+      solids.add(r);
+    }
+    this.physics.add.collider(this.hero.container, solids, () => {
+      this.moveTarget = null;
+      this.targetMarker.setVisible(false);
+    });
+
     this.unsubTick = session.onGridTick(() => {
       if (!this.scene.isActive('world')) return;
       for (let i = 0; i < size; i++) this.drawCell(i, false);
@@ -449,6 +462,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.hpTextCd <= 0 && this.hpDamageAcc >= 1) {
       const p = this.hero.container;
       floatText(this, p.x, p.y - 36, `-${Math.round(this.hpDamageAcc)}`, '#ff6a4a', DEPTH_UI);
+      sfx('hurt', 900);
       this.hpDamageAcc = 0;
       this.hpTextCd = 450;
     }
@@ -482,6 +496,7 @@ export class WorldScene extends Phaser.Scene {
     this.life.update(delta, session.grid, player, session.lightLevel);
     this.updateHouseLook(delta);
     this.updateHpFeedback(delta);
+    this.updateFireCrackle();
 
     if (this.switching || this.bridge.isModalOpen()) {
       body.setVelocity(0, 0);
@@ -565,20 +580,25 @@ export class WorldScene extends Phaser.Scene {
       this.handleHoldAction(0, 1, null, () => undefined); // сховати смужку
       this.bridge.onHintChange('[E] Зайти назад у хату (до ноутбука)');
       if (Phaser.Input.Keyboard.JustDown(this.eKey)) {
+        sfx('door');
         this.switching = true;
         this.scene.start('house');
       }
       return;
     }
 
-    if (distToWell <= 1.5 && session.hoseWater < HOSE_MAX_WATER) {
+    if (distToWell <= 1.5 && session.hoseWater < session.hoseMax) {
       const wx = ESTATE_WELL.x * T + T / 2;
       const wy = ESTATE_WELL.y * T + T / 2;
       this.bridge.onHintChange('Криниця: затисни [E], щоб набрати воду в бак');
       this.handleHoldAction(
         delta,
         900,
-        (d) => this.every(d, 120, () => this.life.wellSplash(wx, wy)),
+        (d) =>
+          this.every(d, 120, () => {
+            this.life.wellSplash(wx, wy);
+            sfx('well');
+          }),
         () => {
           if (session.refillHoseIfNearWell()) {
             floatText(this, player.x, player.y - 40, 'Бак повний', '#7fc4ec', DEPTH_UI);
@@ -597,7 +617,10 @@ export class WorldScene extends Phaser.Scene {
         1500,
         (d) => {
           this.swingArm(time);
-          this.every(d, 220, () => this.life.chips(wx, wy));
+          this.every(d, 220, () => {
+            this.life.chips(wx, wy);
+            sfx('chop');
+          });
         },
         () => {
           if (this.report(session.moveWoodpile())) {
@@ -611,10 +634,6 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
 
-    const tx = Phaser.Math.Clamp(cx + this.facing.dx, 0, maxX);
-    const ty = Phaser.Math.Clamp(cy + this.facing.dy, 0, maxY);
-    const target = { x: tx * T + T / 2, y: ty * T + T / 2 };
-
     if (this.activeYardTool === 'hose') {
       if (session.hoseWater <= 0) {
         this.handleHoldAction(0, 1, null, () => undefined);
@@ -622,20 +641,37 @@ export class WorldScene extends Phaser.Scene {
         return;
       }
       this.bridge.onHintChange(
-        `[Q] Шланг · вода ${session.hoseWater}/${HOSE_MAX_WATER} · затисни [E] — полити клітинку перед собою`
+        `[Q] Шланг · вода ${session.hoseWater}/${session.hoseMax} · затисни [E] — гасити вогонь або змочити траву перед собою`
       );
+      // Струмінь летить на 2 клітинки вперед
+      const far = {
+        x: player.x + this.facing.dx * T * 2,
+        y: player.y + this.facing.dy * T * 2,
+      };
       this.handleHoldAction(
         delta,
-        650,
-        () =>
+        450,
+        () => {
+          sfx('spray', 110);
           this.life.sprayWater(
             { x: player.x + this.facing.dx * 12, y: player.y + this.facing.dy * 8 },
-            target
-          ),
+            far
+          );
+        },
         () => {
-          if (this.report(session.hose(tx, ty))) {
-            this.life.splash(target.x, target.y);
+          const res = session.hoseSpray(cx, cy, this.facing.dx, this.facing.dy);
+          if (this.report(res)) {
+            for (const c of res.cells) this.life.splash(c.x * T + T / 2, c.y * T + T / 2);
+            sfx(res.extinguished > 0 ? 'hiss' : 'splash');
             this.redrawAll();
+            floatText(
+              this,
+              player.x,
+              player.y - 44,
+              res.extinguished > 0 ? `Погашено: ${res.extinguished}` : 'Мокро — тут не займеться',
+              '#7fc4ec',
+              DEPTH_UI
+            );
           }
         }
       );
@@ -646,7 +682,10 @@ export class WorldScene extends Phaser.Scene {
         1800,
         (d) => {
           this.swingArm(time);
-          this.every(d, 200, () => this.life.digBurst(player.x, player.y + 16, 4));
+          this.every(d, 200, () => {
+            this.life.digBurst(player.x, player.y + 16, 4);
+            sfx('dig');
+          });
         },
         () => {
           if (this.report(session.dig(cx, cy))) {
@@ -659,6 +698,20 @@ export class WorldScene extends Phaser.Scene {
   }
 
   // ---------- допоміжне ----------
+
+  /** Тріск вогню: що більше полум'я поруч із героєм, то частіше. */
+  private updateFireCrackle(): void {
+    const { grid, heroCell } = this.bridge.session;
+    let near = 0;
+    for (let dy = -4; dy <= 4; dy++) {
+      for (let dx = -4; dx <= 4; dx++) {
+        const x = heroCell.x + dx;
+        const y = heroCell.y + dy;
+        if (grid.inBounds(x, y) && grid.state[grid.getIndex(x, y)] === CellState.BURNING) near++;
+      }
+    }
+    if (near > 0 && Math.random() < Math.min(0.5, near * 0.04)) sfx('crackle', 40);
+  }
 
   private redrawAll(): void {
     for (let i = 0; i < this.bridge.session.grid.size; i++) this.drawCell(i, false);

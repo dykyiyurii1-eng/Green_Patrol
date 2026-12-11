@@ -7,75 +7,73 @@
     <link rel="stylesheet" href="./src/ui/style.css" />
   </head>
   <body>
-    <!-- Головний екран (мінімалістичний термінал «Польовий журнал») -->
+    <!-- Головний екран: на фоні жива симуляція пожежі, мишка поливає ліс -->
     <section id="home-screen" class="home-screen" aria-label="Головний екран Ніч пожежі">
-      <div class="home-topbar">
-        <div class="home-coords">
-          <span class="status-dot"></span>
-          <span>ГІС-МОДЕЛЬ ПОЖЕЖНОЇ БЕЗПЕКИ · СІТКА 30×30</span>
-        </div>
-        <div class="home-meta">GENIUS OLYMPIAD 2026</div>
-      </div>
+      <canvas id="home-fire" class="home-fire" aria-hidden="true"></canvas>
+      <div class="home-shade" aria-hidden="true"></div>
 
-      <div class="home-container">
-        <div class="home-card">
-          <div class="home-header">
-            <img
-              src="./img_icon/logo_green_patron.png"
-              alt="Логотип Зелений Патруль"
-              class="home-logo"
-            />
-            <div class="home-title-group">
-              <span class="home-kicker">СИСТЕМА ТАКТИЧНОГО МОДЕЛЮВАННЯ</span>
-              <h1 class="home-title">Ніч пожежі</h1>
+      <div class="home-stage">
+        <div class="home-hero">
+          <p class="home-time">22:00 <span>→</span> 06:00</p>
+          <h1 class="home-title">
+            <span class="home-title-solid">Ніч</span>
+            <span class="home-title-outline">пожежі</span>
+          </h1>
+          <p class="home-tagline">Ліс горить по-справжньому: вітер, сушняк, іскри. Встигни зупинити вогонь до свого дому.</p>
+        </div>
+
+        <aside class="home-brief">
+          <span class="home-brief-tape" aria-hidden="true"></span>
+          <div class="home-brief-head">
+            <img src="./img_icon/logo_green_patron.png" alt="" class="home-logo" />
+            <div>
+              <p class="home-brief-kicker">Green Patrol · бриф на ніч</p>
+              <p class="home-brief-level" id="home-level">Ніч 1</p>
             </div>
           </div>
 
-          <p class="home-lead">
-            Захистіть лісовий маєток з 22:00 до 06:00 ранку. Керуйте пожежною авіацією,
-            бульдозером і розпилювачем через локальний ноутбук або виходьте на подвір’я
-            зі шлангом та лопатою — вогонь і в хаті, і на карті живе за єдиним клітинним автоматом.
-          </p>
+          <dl class="home-brief-list">
+            <div><dt>Ноутбук</dt><dd>літаки з водою, бульдозер, розпилювач. Пароль на стікері</dd></div>
+            <div><dt>Подвір’я</dt><dd>шланг, лопата, криниця. Мокра трава не горить</dd></div>
+            <div><dt>Хата</dt><dd>жовті «?» це питання, від яких залежить, чи виживеш</dd></div>
+          </dl>
 
-          <div class="home-actions">
-            <button id="start-night-btn" type="button" class="btn-start-game">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M7 5.5 18.5 12 7 18.5v-13Z" />
-              </svg>
-              <span>Почати ніч</span>
-            </button>
+          <button id="start-night-btn" type="button" class="btn-start-game">
+            <span id="home-start-label">Почати ніч</span>
+            <kbd>Enter</kbd>
+          </button>
 
-            <button
-              id="home-model-toggle"
-              type="button"
-              class="btn-home-ghost"
-              aria-expanded="false"
-            >
-              Про модель
-            </button>
-          </div>
+          <button id="home-model-toggle" type="button" class="btn-home-ghost" aria-expanded="false">
+            Як працює модель
+          </button>
 
           <div id="home-model-info" class="home-model-drawer hidden">
             <div class="model-spec">
-              <span class="spec-label">Алгоритм поширення</span>
-              <span class="spec-val">Клітинний автомат Alexandridis et al. (вітер p_w, рельєф p_s)</span>
+              <span class="spec-label">Поширення вогню</span>
+              <span class="spec-val">клітинний автомат Alexandridis et al.: вітер, рельєф, щільність лісу</span>
             </div>
             <div class="model-spec">
-              <span class="spec-label">Оцінка ефективності</span>
-              <span class="spec-val">Детермінований ГПВЧ (mulberry32) на сітці 30×30</span>
+              <span class="spec-label">Відтворюваність</span>
+              <span class="spec-val">генератор mulberry32: те саме зерно дає ту саму ніч</span>
             </div>
             <div class="model-spec">
-              <span class="spec-label">Захисні механіки</span>
-              <span class="spec-val">Водяні скиди авіації, мінералізовані смуги, буферні розпилювачі</span>
+              <span class="spec-label">Захист</span>
+              <span class="spec-val">скиди з літака, мінералізовані смуги, розпилювачі, шланг</span>
             </div>
           </div>
-        </div>
+        </aside>
       </div>
 
-      <div class="home-bottombar">
-        <span>Керування: WASD / Стрілки / Клік — рух · E — взаємодія · Esc — закрити ноутбук</span>
-        <span>Green Patrol</span>
-      </div>
+      <footer class="home-bottombar">
+        <span class="home-keys">
+          <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> рух
+          <kbd>E</kbd> дія
+          <kbd>Q</kbd> шланг / лопата
+          <kbd>M</kbd> звук
+          <kbd>Esc</kbd> закрити ноутбук
+        </span>
+        <!-- <span class="home-pointer-hint">Поведи мишкою по лісу, щоб полити його водою</span> -->
+      </footer>
     </section>
 
     <!-- Ігрова сцена «Ніч пожежі» -->

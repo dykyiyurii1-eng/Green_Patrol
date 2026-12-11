@@ -1,0 +1,8 @@
+// Типи для бібліотеки zzfx (у самому пакеті їх немає)
+declare module 'zzfx' {
+  export function zzfx(...parameters: (number | undefined)[]): AudioBufferSourceNode;
+  export const ZZFX: {
+    volume: number;
+    audioContext: AudioContext;
+  };
+}
