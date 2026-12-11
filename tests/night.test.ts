@@ -5,6 +5,7 @@ import {
   MS_PER_GAME_HOUR,
   formatNightClock,
   light,
+  difficultyFor,
 } from '../src/simulation/night';
 
 function runScriptedDefense(seed: number): NightSession {
@@ -54,8 +55,17 @@ describe('NightSession core rules & clock', () => {
     expect(light(23)).toBeLessThan(light(22));
     expect(light(6)).toBeGreaterThan(light(2));
 
+    // Тепер перемога настає раніше: коли вогонь повністю згасає
     const defended = runScriptedDefense(104729);
-    expect(defended.clockText).toBe('06:00');
+    expect(defended.status()).toBe('won');
+    expect(defended.isFireOut()).toBe(true);
+  });
+
+  it('is not won while fire is still burning or new fire waves are pending', () => {
+    const s = new NightSession(104729);
+    s.update(1000);
+    expect(s.status()).toBe('running');
+    expect(s.isFireOut()).toBe(false);
   });
 
   it('produces identical outcome for identical seed and actions', () => {
@@ -107,6 +117,44 @@ describe('NightSession core rules & clock', () => {
     s.heroCell = { x: fireX + 1, y: fireY };
     s.update(1000);
     expect(s.heroHp).toBeLessThan(100);
+  });
+
+  it('hose spray puts out fire 2 cells ahead and wets the rest so it cannot ignite', () => {
+    const s = new NightSession(7);
+    const g = s.grid;
+    const burning = g.getIndex(10, 10);
+    g.state[burning] = 1; // BURNING
+    const grass = g.getIndex(11, 11);
+    g.terrain[grass] = 1; // GRASS
+    g.state[grass] = 0; // UNBURNED
+    const res = s.hoseSpray(9, 10, 1, 0); // стоїмо зліва, б'ємо вправо
+
+    expect(res.ok).toBe(true);
+    expect(res.extinguished).toBe(1);
+    expect(g.state[burning]).toBe(2); // BURNED — палива більше немає
+    expect(res.cells.length).toBe(6);
+    expect(g.wetTicks[grass]).toBeGreaterThan(0); // мокра трава не займеться
+  });
+
+  it('hose spray does nothing with an empty tank', () => {
+    const s = new NightSession(7);
+    s.hoseWater = 0;
+    expect(s.hoseSpray(9, 10, 1, 0).ok).toBe(false);
+  });
+
+  it('each next night is harder: less water, planes and budget, more fire', () => {
+    const d1 = difficultyFor(1);
+    const d3 = difficultyFor(3);
+    expect(d3.budget).toBeLessThan(d1.budget);
+    expect(d3.hoseMax).toBeLessThan(d1.hoseMax);
+    expect(d3.sorties).toBeLessThanOrEqual(d1.sorties);
+    expect(d3.humidity).toBeLessThan(d1.humidity);
+    expect(d3.waves.length).toBeGreaterThan(d1.waves.length);
+    expect(d3.extraSeats).toBeGreaterThan(d1.extraSeats);
+
+    const s = new NightSession(1, 3);
+    expect(s.hoseWater).toBe(d3.hoseMax);
+    expect(s.budgetTotal).toBe(d3.budget);
   });
 
   it('survives with scripted defense across 10 different seeds', () => {

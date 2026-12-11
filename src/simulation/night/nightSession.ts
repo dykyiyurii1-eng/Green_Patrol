@@ -24,6 +24,10 @@ import {
   SAFE_CLOTHES_HEAT_MULTIPLIER,
   HOSE_MAX_WATER,
   HOSE_WET_TICKS,
+  HOSE_REACH,
+  difficultyFor,
+  NightDifficulty,
+  HOSE_HALF_WIDTH,
   WOODPILE_CLEARED_DENSITY,
   MS_PER_GAME_HOUR,
 } from './balance';
@@ -70,9 +74,14 @@ export class NightSession {
   elapsedMs = 0;
   private tickAccumulatorMs = 0;
 
+  /** Рівень складності цієї ночі (1 — найлегша). */
+  readonly difficulty: NightDifficulty;
+
   budgetTotal = NIGHT_BUDGET_TOTAL;
   budgetUsed = 0;
   sortiesLeft = INITIAL_SORTIES;
+  sortiesTotal = INITIAL_SORTIES;
+  hoseMax = HOSE_MAX_WATER;
   sortieCooldownMs = 0;
 
   heroHp = HERO_MAX_HP;
@@ -85,16 +94,33 @@ export class NightSession {
 
   survivalState: SurvivalState = createInitialSurvivalState();
 
+  /** Пароль ноутбука (4 цифри). Записаний на стікері біля ноутбука в хаті. */
+  readonly laptopPassword: string;
+  laptopUnlocked = false;
+
   private initialForestCount: number;
   private currentWindIdx = 0;
   private onTickListeners: Array<() => void> = [];
 
-  constructor(seed: number = 104729) {
+  constructor(seed: number = 104729, level = 1) {
     this.seed = seed;
     this.rng = createMulberry32(seed);
+    this.difficulty = difficultyFor(level);
+    // Пароль рахуємо із зерна окремо, щоб не зсувати випадковість карти
+    this.laptopPassword = String(1000 + ((seed * 7919 + level * 104729) % 9000));
+    const d = this.difficulty;
+    this.budgetTotal = d.budget;
+    this.sortiesLeft = d.sorties;
+    this.sortiesTotal = d.sorties;
+    this.hoseMax = d.hoseMax;
+    this.hoseWater = d.hoseMax;
     this.grid = new SimulationGrid(30, 30);
-    this.env = { ...NIGHT_INITIAL_ENV };
-    initNightEstate(this.grid, this.rng);
+    this.env = {
+      ...NIGHT_INITIAL_ENV,
+      windSpeed: NIGHT_INITIAL_ENV.windSpeed + d.windBonus,
+      humidity: d.humidity,
+    };
+    initNightEstate(this.grid, this.rng, d.extraSeats);
 
     this.initialForestCount =
       this.grid.countTerrain(TerrainType.FOREST) + this.grid.countTerrain(TerrainType.BUSHES);
@@ -132,6 +158,13 @@ export class NightSession {
     return alive > 0;
   }
 
+  /** Хоч одна секція головної хати зараз у вогні. */
+  isMainHouseBurning(): boolean {
+    return ESTATE_MAIN_HOUSE.some(
+      (c) => this.grid.state[this.grid.getIndex(c.x, c.y)] === CellState.BURNING
+    );
+  }
+
   countMainHouseAlive(): number {
     let alive = 0;
     for (const c of ESTATE_MAIN_HOUSE) {
@@ -143,8 +176,96 @@ export class NightSession {
   status(): NightStatus {
     if (this.heroHp <= 0) return 'lost-hero';
     if (!this.isMainHouseAlive()) return 'lost-house';
-    if (isNightFinished(this.elapsedMs)) return 'won';
+    // Перемога: дожив до ранку АБО вогонь повністю догорів / погашений
+    if (isNightFinished(this.elapsedMs) || this.isFireOut()) return 'won';
     return 'running';
+  }
+
+  /** Скільки нових осередків уже спалахнуло (для підказки в HUD). */
+  wavesStarted = 0;
+
+  /**
+   * На карті не лишилося жодної палаючої клітинки
+   * і нових осередків за розкладом уже не буде.
+   */
+  isFireOut(): boolean {
+    return (
+      this.elapsedMs > 0 &&
+      this.wavesStarted >= this.difficulty.waves.length &&
+      this.grid.countBurning() === 0
+    );
+  }
+
+  /**
+   * Іскри: палаюча клітинка може закинути вогонь на 2–3 клітинки за вітром.
+   * Мокра земля (шланг!), смуги й вода не займаються.
+   * Головна хата від іскор горить лише тоді, коли вікна не зачинені.
+   */
+  private spotFires(): void {
+    if (this.rainStarted) return;
+    const g = this.grid;
+    const ang = ((this.env.windDirectionDeg - 90) * Math.PI) / 180;
+    const wx = Math.cos(ang);
+    const wy = Math.sin(ang);
+    const chance = this.difficulty.spotChance * (this.env.windSpeed / 8);
+    const mainHouse = new Set(ESTATE_MAIN_HOUSE.map((c) => g.getIndex(c.x, c.y)));
+    const ignite: number[] = [];
+
+    for (let i = 0; i < g.size; i++) {
+      if (g.state[i] !== CellState.BURNING || this.rng() >= chance) continue;
+      const c = g.getCoords(i);
+      const dist = 2 + Math.floor(this.rng() * 2);
+      const x = Math.round(c.x + wx * dist + (this.rng() - 0.5) * 2);
+      const y = Math.round(c.y + wy * dist + (this.rng() - 0.5) * 2);
+      if (!g.inBounds(x, y)) continue;
+      const j = g.getIndex(x, y);
+      const t = g.terrain[j];
+      if (g.state[j] !== CellState.UNBURNED || g.wetTicks[j] > 0) continue;
+      if (t !== TerrainType.FOREST && t !== TerrainType.BUSHES && t !== TerrainType.GRASS && t !== TerrainType.HOUSES) {
+        continue;
+      }
+      if (mainHouse.has(j) && this.survivalState.windowsSealed) continue;
+      ignite.push(j);
+    }
+    for (const j of ignite) {
+      g.state[j] = CellState.BURNING;
+      g.burnTicks[j] = 0;
+    }
+  }
+
+  /** Нові осередки за розкладом рівня (з краю карти). */
+  private startFireWaves(hoursElapsed: number): void {
+    while (
+      this.wavesStarted < this.difficulty.waves.length &&
+      hoursElapsed >= this.difficulty.waves[this.wavesStarted].hourOffset
+    ) {
+      const wave = this.difficulty.waves[this.wavesStarted];
+      const g = this.grid;
+      const y = wave.side === 'north' ? 1 : g.height - 2;
+      // Займається там, де ще є що палити: ліс або кущі на сході, ближче до маєтку
+      const fuel = (x: number): boolean => {
+        const i = g.getIndex(x, y);
+        const t = g.terrain[i];
+        return g.state[i] === CellState.UNBURNED && (t === TerrainType.FOREST || t === TerrainType.BUSHES);
+      };
+      let candidates: number[] = [];
+      for (let x = 16; x < g.width - 1; x++) if (fuel(x)) candidates.push(x);
+      if (candidates.length === 0) {
+        candidates = [];
+        for (let x = 1; x < g.width - 1; x++) if (fuel(x)) candidates.push(x);
+      }
+      if (candidates.length > 0) {
+        const x0 = candidates[Math.floor(this.rng() * candidates.length)];
+        for (const dx of [0, 1]) {
+          if (g.inBounds(x0 + dx, y) && fuel(x0 + dx)) {
+            const i = g.getIndex(x0 + dx, y);
+            g.state[i] = CellState.BURNING;
+            g.burnTicks[i] = 0;
+          }
+        }
+      }
+      this.wavesStarted++;
+    }
   }
 
   /** Рухає годинник, виконує кроки симуляції кожні NIGHT_TICK_MS та оновлює здоров'я героя. */
@@ -162,7 +283,7 @@ export class NightSession {
       if (hoursElapsed >= NIGHT_WIND_SCHEDULE[i].fromHourOffset) {
         if (i !== this.currentWindIdx) {
           this.currentWindIdx = i;
-          this.env.windSpeed = NIGHT_WIND_SCHEDULE[i].windSpeed;
+          this.env.windSpeed = NIGHT_WIND_SCHEDULE[i].windSpeed + this.difficulty.windBonus;
           this.env.windDirectionDeg = NIGHT_WIND_SCHEDULE[i].windDirectionDeg;
         }
         break;
@@ -183,6 +304,8 @@ export class NightSession {
     while (this.tickAccumulatorMs >= NIGHT_TICK_MS && this.status() === 'running') {
       this.tickAccumulatorMs -= NIGHT_TICK_MS;
       simulationStep(this.grid, this.env, this.rng);
+      this.spotFires();
+      this.startFireWaves(hoursElapsed);
       for (const listener of this.onTickListeners) {
         listener();
       }
@@ -312,11 +435,57 @@ export class NightSession {
     return { ok: true };
   }
 
+  /**
+   * Струмінь шланга з клітинки (cx, cy) у напрямку (dx, dy):
+   * 2 клітинки вперед × 3 в ширину (до 6 клітинок за 1 одиницю води).
+   * Палаючі клітинки гаснуть, решта стає мокрою й не займається ~24 с.
+   * Так можна збити фронт або зробити мокрий бар'єр, який вогонь обходить.
+   */
+  hoseSpray(
+    cx: number,
+    cy: number,
+    dx: number,
+    dy: number
+  ): NightActionResult & { cells: { x: number; y: number }[]; extinguished: number } {
+    const empty = { cells: [], extinguished: 0 };
+    if (this.hoseWater <= 0) {
+      return { ok: false, message: 'Бак порожній — поповніть біля криниці!', ...empty };
+    }
+    if (dx === 0 && dy === 0) dx = -1;
+    // Перпендикуляр до напрямку: для (1,0) це (0,1), для (0,1) — (1,0)
+    const px = Math.abs(dy);
+    const py = Math.abs(dx);
+
+    const cells: { x: number; y: number }[] = [];
+    let extinguished = 0;
+    for (let d = 1; d <= HOSE_REACH; d++) {
+      for (let side = -HOSE_HALF_WIDTH; side <= HOSE_HALF_WIDTH; side++) {
+        const x = cx + dx * d + px * side;
+        const y = cy + dy * d + py * side;
+        if (!this.grid.inBounds(x, y)) continue;
+        const idx = this.grid.getIndex(x, y);
+        if (this.grid.state[idx] === CellState.BURNING) {
+          this.grid.state[idx] = CellState.BURNED;
+          extinguished++;
+        } else if (
+          this.grid.state[idx] === CellState.UNBURNED &&
+          this.grid.terrain[idx] !== TerrainType.WATER
+        ) {
+          this.grid.wetTicks[idx] = Math.max(this.grid.wetTicks[idx], HOSE_WET_TICKS);
+        }
+        cells.push({ x, y });
+      }
+    }
+    if (cells.length === 0) return { ok: false, message: 'Поза межами карти', ...empty };
+    this.hoseWater--;
+    return { ok: true, cells, extinguished };
+  }
+
   /** Поповнює воду в шлангу біля криниці. */
   refillHoseIfNearWell(): boolean {
     const dist = Math.hypot(this.heroCell.x - ESTATE_WELL.x, this.heroCell.y - ESTATE_WELL.y);
-    if (dist <= 1.8 && this.hoseWater < HOSE_MAX_WATER) {
-      this.hoseWater = HOSE_MAX_WATER;
+    if (dist <= 1.8 && this.hoseWater < this.hoseMax) {
+      this.hoseWater = this.hoseMax;
       return true;
     }
     return false;
@@ -358,7 +527,7 @@ export class NightSession {
     const forestSavedPct =
       this.initialForestCount > 0 ? (unburnedForest / this.initialForestCount) * 100 : 100;
     return {
-      sortiesUsed: INITIAL_SORTIES - this.sortiesLeft,
+      sortiesUsed: this.sortiesTotal - this.sortiesLeft,
       forestSavedPct,
       houseCellsAlive: this.countMainHouseAlive(),
       houseCellsTotal: ESTATE_MAIN_HOUSE.length,

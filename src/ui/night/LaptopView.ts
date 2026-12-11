@@ -10,6 +10,7 @@ import { LEVEL_1 } from '../../content/levels/level1';
 import { CanvasRenderer } from '../renderer';
 import { LaptopMap, LaptopTool } from './laptopMap';
 import { color } from '../theme';
+import { sfx } from './sfx';
 
 type LaptopTab = 'map' | 'forecast' | 'cameras' | 'news' | 'model';
 type SandboxBrush = 'ignite' | 'firebreak' | 'forest' | 'water';
@@ -55,9 +56,16 @@ export class LaptopView {
     this.onClose = onClose;
 
     this.keyHandler = (e: KeyboardEvent) => {
-      if (this.isOpen && e.key === 'Escape') {
+      if (!this.isOpen) return;
+      if (e.key === 'Escape') {
         e.preventDefault();
         this.close();
+        return;
+      }
+      // На екрані входу можна набирати пароль з клавіатури
+      if (!this.session.laptopUnlocked) {
+        if (/^[0-9]$/.test(e.key)) this.typeDigit(e.key);
+        else if (e.key === 'Backspace') this.eraseDigit();
       }
     };
     window.addEventListener('keydown', this.keyHandler);
@@ -69,7 +77,9 @@ export class LaptopView {
 
   open(): void {
     this.isOpen = true;
-    this.renderShell();
+    this.pin = '';
+    if (this.session.laptopUnlocked) this.renderShell();
+    else this.renderLock();
     this.root.classList.remove('hidden');
     this.refresh();
   }
@@ -99,6 +109,90 @@ export class LaptopView {
     }
     this.sandboxRenderer?.dispose();
     this.sandboxRenderer = null;
+  }
+
+  // ---------- екран входу з паролем ----------
+
+  private pin = '';
+
+  private renderLock(): void {
+    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'];
+    this.root.innerHTML = `
+      <div class="night-laptop-window night-lock" role="dialog" aria-label="Вхід у ноутбук">
+        <div class="night-laptop-bar">
+          <span class="night-laptop-title">ТЕРМІНАЛ МАЄТКУ · ВХІД</span>
+          <button type="button" id="laptop-close-btn" class="btn btn-secondary">Закрити [Esc]</button>
+        </div>
+        <div class="night-lock-body">
+          <div class="night-lock-screen">
+            <p class="night-lock-label">Введіть пароль</p>
+            <div class="night-lock-dots" id="lock-dots">
+              ${[0, 1, 2, 3].map(() => '<span></span>').join('')}
+            </div>
+            <p class="night-lock-msg" id="lock-msg">Пароль записаний на жовтому стікері над ноутбуком</p>
+          </div>
+          <div class="night-lock-pad">
+            ${keys
+              .map(
+                (k) =>
+                  `<button type="button" class="night-lock-key ${k === 'ok' ? 'is-ok' : ''}" data-key="${k}">${
+                    k === 'del' ? 'Стерти' : k === 'ok' ? 'OK' : k
+                  }</button>`
+              )
+              .join('')}
+          </div>
+        </div>
+      </div>
+    `;
+    this.root.querySelector('#laptop-close-btn')?.addEventListener('click', () => this.close());
+    this.root.querySelectorAll<HTMLButtonElement>('.night-lock-key').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.key!;
+        if (k === 'del') this.eraseDigit();
+        else if (k === 'ok') this.checkPin();
+        else this.typeDigit(k);
+        btn.blur();
+      });
+    });
+  }
+
+  private typeDigit(d: string): void {
+    if (this.pin.length >= 4) return;
+    this.pin += d;
+    sfx('click');
+    this.syncDots();
+    if (this.pin.length === 4) window.setTimeout(() => this.checkPin(), 150);
+  }
+
+  private eraseDigit(): void {
+    this.pin = this.pin.slice(0, -1);
+    this.syncDots();
+  }
+
+  private syncDots(): void {
+    this.root.querySelectorAll('#lock-dots span').forEach((dot, i) => {
+      dot.classList.toggle('is-filled', i < this.pin.length);
+    });
+  }
+
+  private checkPin(): void {
+    if (!this.isOpen || this.session.laptopUnlocked) return;
+    if (this.pin === this.session.laptopPassword) {
+      this.session.laptopUnlocked = true;
+      sfx('right');
+      this.renderShell();
+      this.refresh();
+      return;
+    }
+    sfx('wrong');
+    this.pin = '';
+    this.syncDots();
+    const msg = this.root.querySelector('#lock-msg');
+    if (msg) msg.textContent = 'Невірний пароль. Подивись на стікер над ноутбуком і спробуй ще';
+    const screen = this.root.querySelector('.night-lock-screen');
+    screen?.classList.remove('is-error');
+    void (screen as HTMLElement | null)?.offsetWidth; // перезапуск анімації трясіння
+    screen?.classList.add('is-error');
   }
 
   private renderShell(): void {
@@ -159,6 +253,13 @@ export class LaptopView {
               <span>ПКМ — рухати карту</span>
               <span>Коліщатко — масштаб</span>
             </div>
+            <div class="night-map-key">
+              <span><i class="k-fire"></i>Вогонь</span>
+              <span><i class="k-ash"></i>Згарище</span>
+              <span><i class="k-water"></i>Вода / мокре</span>
+              <span><i class="k-break"></i>Смуга</span>
+              <span><i class="k-hero"></i>Ти</span>
+            </div>
           </div>
 
           <div class="night-laptop-controls">
@@ -215,6 +316,11 @@ export class LaptopView {
         getGrid: () => this.session.grid,
         getTool: () => this.activeTool,
         getHero: () => this.session.heroCell,
+        focusCell: { x: 23, y: 14 },
+        getWind: () => ({
+          speed: this.session.env.windSpeed,
+          directionDeg: this.session.env.windDirectionDeg,
+        }),
         isRaining: () => this.session.rainStarted,
         canSendPlane: () => this.session.sortiesLeft > 0 && this.session.sortieCooldownMs === 0,
         onAction: (t, x, y) => {
@@ -227,6 +333,7 @@ export class LaptopView {
                 : this.session.placeSprinkler(x, y);
 
           if (res.ok) {
+            sfx(t === 'plane' ? 'plane' : t === 'bulldozer' ? 'dig' : 'click');
             this.statusEl.textContent = `Застосовано на [${x}, ${y}].`;
             this.statusEl.classList.remove('is-error');
           } else {
@@ -442,7 +549,7 @@ export class LaptopView {
   }
 
   refresh(): void {
-    if (!this.isOpen) return;
+    if (!this.isOpen || !this.session.laptopUnlocked) return; // на екрані входу оновлювати нічого
 
     this.clockEl.textContent = this.session.clockText;
 
